@@ -1,6 +1,7 @@
 import User from '../models/User.js';
 import generateToken from '../utils/generateToken.js';
 import ApiError from '../utils/apiError.js';
+import bcrypt from 'bcryptjs';
 
 // @desc    Register user
 // @route   POST /api/auth/signup
@@ -121,6 +122,27 @@ export const forgotPassword = async (req, res, next) => {
       success: true,
       message: 'Password reset link sent to your email',
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Change password
+// @route   PUT /api/auth/change-password
+export const changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) throw new ApiError(400, 'Please provide current and new password');
+    if (newPassword.length < 6) throw new ApiError(400, 'New password must be at least 6 characters');
+
+    const user = await User.findById(req.user._id).select('+password');
+    const isMatch = await user.comparePassword(currentPassword);
+    if (!isMatch) throw new ApiError(401, 'Current password is incorrect');
+
+    user.password = newPassword;
+    await user.save();
+
+    res.json({ success: true, message: 'Password changed successfully' });
   } catch (error) {
     next(error);
   }

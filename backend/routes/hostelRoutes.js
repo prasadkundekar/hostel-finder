@@ -19,15 +19,15 @@ const router = express.Router();
 router.get('/', getHostels);
 router.get('/featured', getFeaturedHostels);
 router.get('/trending', getTrendingHostels);
-router.get('/:id', getHostel);
 
-// Protected routes (admin/owner)
+// Admin routes (MUST be before /:id to avoid Express matching 'admin' as an id)
+router.get('/admin/all', protect, adminAuth, adminGetAllHostels);
+router.put('/admin/:id/status', protect, adminAuth, updateHostelStatus);
+
+// Parameterized routes
+router.get('/:id', getHostel);
 router.post('/', protect, createHostel);
 router.put('/:id', protect, updateHostel);
 router.delete('/:id', protect, deleteHostel);
-
-// Admin routes
-router.get('/admin/all', protect, adminAuth, adminGetAllHostels);
-router.put('/admin/:id/status', protect, adminAuth, updateHostelStatus);
 
 export default router;

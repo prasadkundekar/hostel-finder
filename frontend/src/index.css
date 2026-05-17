@@ -1,5 +1,5 @@
-@import "tailwindcss";
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
 
 @theme {
   --font-sans: 'Inter', system-ui, sans-serif;
@@ -28,7 +28,7 @@
   --color-surface-950: #020617;
 }
 
-/* Base styles */
+/* ====== BASE STYLES ====== */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 html {
@@ -45,13 +45,13 @@ body {
   transition: background-color 0.3s, color 0.3s;
 }
 
-/* Dark mode */
+/* ====== DARK MODE ====== */
 .dark body, body.dark {
   background-color: var(--color-surface-950);
   color: var(--color-surface-100);
 }
 
-/* Glassmorphism utilities */
+/* ====== GLASSMORPHISM ====== */
 .glass {
   background: rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(20px);
@@ -71,7 +71,17 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* Gradient text */
+/* Navbar scroll state — applied via JS */
+.navbar-scrolled {
+  background: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.08);
+}
+.dark .navbar-scrolled {
+  background: rgba(15, 23, 42, 0.92) !important;
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.3);
+}
+
+/* ====== GRADIENT TEXT ====== */
 .gradient-text {
   background: linear-gradient(135deg, #6366f1, #8b5cf6, #06b6d4);
   -webkit-background-clip: text;
@@ -79,7 +89,7 @@ body {
   background-clip: text;
 }
 
-/* Gradient button */
+/* ====== GRADIENT BUTTON ====== */
 .btn-gradient {
   background: linear-gradient(135deg, #6366f1, #8b5cf6);
   color: white;
@@ -90,13 +100,50 @@ body {
   cursor: pointer;
   transition: all 0.3s ease;
   box-shadow: 0 4px 15px rgba(99, 102, 241, 0.35);
+  position: relative;
+  overflow: hidden;
+}
+.btn-gradient::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%; width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+  transition: left 0.5s ease;
+}
+.btn-gradient:hover::before {
+  left: 100%;
 }
 .btn-gradient:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 25px rgba(99, 102, 241, 0.45);
 }
+.btn-gradient:active {
+  transform: translateY(0);
+}
 
-/* Animated gradient background */
+/* ====== SECONDARY BUTTON ====== */
+.btn-outline {
+  border: 2px solid var(--color-primary-500);
+  color: var(--color-primary-600);
+  padding: 0.75rem 2rem;
+  border-radius: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: transparent;
+}
+.btn-outline:hover {
+  background: var(--color-primary-50);
+  transform: translateY(-2px);
+}
+.dark .btn-outline {
+  color: var(--color-primary-400);
+}
+.dark .btn-outline:hover {
+  background: rgba(99, 102, 241, 0.1);
+}
+
+/* ====== ANIMATED GRADIENT BG ====== */
 .gradient-bg {
   background: linear-gradient(-45deg, #6366f1, #8b5cf6, #06b6d4, #3b82f6);
   background-size: 400% 400%;
@@ -109,7 +156,7 @@ body {
   100% { background-position: 0% 50%; }
 }
 
-/* Card hover */
+/* ====== CARD HOVER ====== */
 .card-hover {
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -117,8 +164,11 @@ body {
   transform: translateY(-6px);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
 }
+.dark .card-hover:hover {
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+}
 
-/* Skeleton animation */
+/* ====== SKELETON LOADING ====== */
 .skeleton {
   background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
   background-size: 200% 100%;
@@ -134,15 +184,179 @@ body {
   100% { background-position: -200% 0; }
 }
 
-/* Scrollbar */
+/* ====== FLOATING PARTICLES ====== */
+.particle {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: float-particle linear infinite;
+}
+
+@keyframes float-particle {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+}
+
+/* ====== PULSE GLOW ====== */
+.pulse-glow {
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0); }
+}
+
+/* ====== NOTIFICATION BADGE ====== */
+.notification-badge {
+  position: absolute;
+  top: -2px; right: -2px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ef4444, #f97316);
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: badge-pop 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+@keyframes badge-pop {
+  0% { transform: scale(0); }
+  100% { transform: scale(1); }
+}
+
+/* ====== OCCUPANCY BAR ====== */
+.occupancy-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-surface-200);
+  overflow: hidden;
+}
+.dark .occupancy-bar {
+  background: var(--color-surface-700);
+}
+.occupancy-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 1s ease-out;
+}
+
+/* ====== STEPS INDICATOR ====== */
+.step-connector {
+  position: absolute;
+  top: 50%; left: 0; right: 0;
+  height: 2px;
+  background: var(--color-surface-200);
+  z-index: 0;
+}
+.dark .step-connector {
+  background: var(--color-surface-700);
+}
+
+/* ====== MAP CONTAINER ====== */
+.leaflet-container { border-radius: 1rem; z-index: 1; }
+.map-container {
+  border-radius: 1rem;
+  overflow: hidden;
+  border: 1px solid var(--color-surface-200);
+}
+.dark .map-container {
+  border-color: var(--color-surface-700);
+}
+
+/* ====== SCROLLBAR ====== */
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+.dark ::-webkit-scrollbar-thumb { background: #475569; }
+.dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
 
-/* Leaflet override */
-.leaflet-container { border-radius: 1rem; z-index: 1; }
-
-/* Star rating */
+/* ====== STAR RATING ====== */
 .star { cursor: pointer; transition: color 0.2s, transform 0.2s; }
 .star:hover { transform: scale(1.2); }
+
+/* ====== GRADIENT BORDER ====== */
+.gradient-border-top {
+  position: relative;
+}
+.gradient-border-top::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #6366f1, #8b5cf6, #06b6d4, #3b82f6);
+  background-size: 300% 100%;
+  animation: gradient-shift 4s ease infinite;
+}
+
+/* ====== SHIMMER EFFECT ====== */
+.shimmer {
+  position: relative;
+  overflow: hidden;
+}
+.shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%; width: 50%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+  animation: shimmer-slide 3s ease-in-out infinite;
+}
+@keyframes shimmer-slide {
+  0% { left: -100%; }
+  100% { left: 200%; }
+}
+
+/* ====== IMAGE LINE CLAMP ====== */
+.line-clamp-1 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+.line-clamp-2 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.line-clamp-3 { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+
+/* ====== TOOLTIP ====== */
+.tooltip {
+  position: relative;
+}
+.tooltip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) scale(0.9);
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--color-surface-900);
+  color: white;
+  font-size: 12px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s ease;
+}
+.dark .tooltip::after {
+  background: var(--color-surface-700);
+}
+.tooltip:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) scale(1);
+}
+
+/* ====== FOCUS RING ====== */
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  ring: 2px;
+  ring-color: var(--color-primary-500);
+}
+
+/* ====== SELECT FIX FOR DARK MODE ====== */
+.dark select option {
+  background: var(--color-surface-800);
+  color: var(--color-surface-100);
+}
+
+/* ====== DATE INPUT DARK MODE FIX ====== */
+.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
