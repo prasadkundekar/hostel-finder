@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { HiOutlineStar, HiOutlineLocationMarker, HiOutlineCheck, HiOutlineX, HiOutlineArrowLeft } from 'react-icons/hi';
-import { hostelService } from '../services/hostelService';
+import { hostelService } from '../services';
 
 const amenityLabels = {
   wifi: '📶 WiFi', ac: '❄️ AC', food: '🍽️ Meals', laundry: '👕 Laundry',

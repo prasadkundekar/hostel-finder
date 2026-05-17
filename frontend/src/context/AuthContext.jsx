@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import api from '../services/api';
+import { authService } from '../services';
 
 const AuthContext = createContext(null);
 
@@ -18,7 +18,7 @@ export const AuthProvider = ({ children }) => {
 
   const fetchUser = async () => {
     try {
-      const { data } = await api.get('/auth/me');
+      const { data } = await authService.getMe();
       setUser(data.user);
     } catch {
       localStorage.removeItem('token');
@@ -30,7 +30,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const login = async (email, password) => {
-    const { data } = await api.post('/auth/login', { email, password });
+    const { data } = await authService.login(email, password);
     localStorage.setItem('token', data.token);
     setToken(data.token);
     setUser(data.user);
@@ -38,7 +38,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const signup = async (formData) => {
-    const { data } = await api.post('/auth/signup', formData);
+    const { data } = await authService.signup(formData);
     localStorage.setItem('token', data.token);
     setToken(data.token);
     setUser(data.user);
@@ -46,7 +46,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('token');
+    authService.logout();
     setToken(null);
     setUser(null);
   };

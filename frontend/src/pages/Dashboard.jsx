@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { HiOutlineHome, HiOutlineHeart, HiOutlineCalendar, HiOutlineBell, HiOutlineArrowRight, HiOutlineSearch } from 'react-icons/hi';
 import { useAuth } from '../context/AuthContext';
-import { bookingService, favoriteService, notificationService, userService } from '../services/hostelService';
+import { bookingService, favoriteService, notificationService, userService } from '../services';
 
 const getGreeting = () => {
   const h = new Date().getHours();

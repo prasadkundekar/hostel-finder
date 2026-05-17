@@ -9,7 +9,7 @@ import {
 } from 'react-icons/hi';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { notificationService } from '../../services/hostelService';
+import { notificationService } from '../../services/notificationService';
 
 const Navbar = () => {
   const [mobileOpen, setMobileOpen] = useState(false);

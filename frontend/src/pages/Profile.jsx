@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { HiOutlineUser, HiOutlineMail, HiOutlinePhone, HiOutlineLockClosed, HiOutlineExclamation } from 'react-icons/hi';
 import { useAuth } from '../context/AuthContext';
-import { userService } from '../services/hostelService';
+import { userService } from '../services';
 import api from '../services/api';
 import toast from 'react-hot-toast';
 

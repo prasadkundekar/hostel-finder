@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HiOutlineSearch, HiOutlineLocationMarker, HiOutlineStar, HiOutlineShieldCheck, HiOutlineLightningBolt, HiOutlineChevronDown, HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi';
-import { hostelService } from '../services/hostelService';
+import { hostelService } from '../services';
 import HostelCard from '../components/hostel/HostelCard';
 
 const fadeUp = {

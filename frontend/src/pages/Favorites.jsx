@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { favoriteService } from '../services/hostelService';
+import { favoriteService } from '../services/favoriteService';
 import HostelCard from '../components/hostel/HostelCard';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';

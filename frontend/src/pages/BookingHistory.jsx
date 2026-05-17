@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { bookingService } from '../services/hostelService';
+import { bookingService } from '../services/bookingService';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import toast from 'react-hot-toast';

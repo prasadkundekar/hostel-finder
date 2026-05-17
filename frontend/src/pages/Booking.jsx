@@ -2,7 +2,8 @@ import { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { HiOutlineCheck } from 'react-icons/hi';
-import { hostelService, bookingService } from '../services/hostelService';
+import { hostelService } from '../services';
+import { bookingService } from '../services';
 import toast from 'react-hot-toast';
 
 const steps = ['Select Details', 'Review & Confirm'];

@@ -3,7 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { HiOutlineViewGrid, HiOutlineHome, HiOutlineUsers, HiOutlineCalendar, HiOutlineChevronLeft } from 'react-icons/hi';
 import { useAuth } from '../context/AuthContext';
-import { hostelService, bookingService, userService } from '../services/hostelService';
+import { hostelService, bookingService, userService } from '../services';
 
 const adminLinks = [
   { path: '/admin', label: 'Overview', icon: HiOutlineViewGrid },

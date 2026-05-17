@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { HiOutlineStar, HiOutlineLocationMarker, HiOutlineHeart, HiHeart, HiOutlinePhone, HiOutlineMail, HiOutlineShieldCheck, HiOutlineChevronLeft, HiOutlineChevronRight } from 'react-icons/hi';
-import { hostelService, reviewService, favoriteService, userService } from '../services/hostelService';
+import { hostelService, reviewService, favoriteService, userService } from '../services';
 import { useAuth } from '../context/AuthContext';
 import toast from 'react-hot-toast';
 

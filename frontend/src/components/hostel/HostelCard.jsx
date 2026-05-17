@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { HiOutlineHeart, HiHeart, HiOutlineStar, HiOutlineLocationMarker } from 'react-icons/hi';
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
-import { favoriteService } from '../../services/hostelService';
+import { favoriteService } from '../../services/favoriteService';
 import toast from 'react-hot-toast';
 
 const amenityIcons = {

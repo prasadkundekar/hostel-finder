@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { HiOutlineSearch, HiOutlineAdjustments, HiOutlineX, HiOutlineViewGrid, HiOutlineViewList } from 'react-icons/hi';
-import { hostelService } from '../services/hostelService';
+import { hostelService } from '../services';
 import HostelCard from '../components/hostel/HostelCard';
 
 const amenitiesList = ['wifi', 'ac', 'food', 'laundry', 'parking', 'gym', 'library', 'cctv', 'power_backup', 'hot_water', 'study_room', 'attached_bathroom'];
