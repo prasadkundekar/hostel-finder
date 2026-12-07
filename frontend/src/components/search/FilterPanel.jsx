@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Input } from '../common/Input';
-import { Badge } from '../common/Badge';
 
 const amenityOptions = [
   { id: 'wifi', label: '📶 WiFi', icon: '📶' },

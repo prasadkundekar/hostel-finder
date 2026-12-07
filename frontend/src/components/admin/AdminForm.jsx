@@ -1,6 +1,6 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { HiOutlineX } from 'react-icons/hi';
-import { Card } from '../common/Card';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 
@@ -12,7 +12,7 @@ export const AdminForm = ({
   onClose,
   loading = false,
 }) => {
-  const [formData, setFormData] = React.useState(initialData);
+  const [formData, setFormData] = useState(initialData);
 
   const handleChange = (fieldName, value) => {
     setFormData(prev => ({ ...prev, [fieldName]: value }));
@@ -93,6 +93,3 @@ export const AdminForm = ({
 };
 
 export { AdminForm as default };
-
-// Fix: Add React import
-import React from 'react';

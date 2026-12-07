@@ -5,9 +5,9 @@ export const Card = forwardRef(
     {
       children,
       className = '',
-      hover = true,
-      glass = false,
+      hover = false,
       clickable = false,
+      padding = 'p-6',
       ...props
     },
     ref
@@ -16,12 +16,10 @@ export const Card = forwardRef(
       <div
         ref={ref}
         className={`
-          p-5 rounded-2xl border border-surface-200 dark:border-surface-700
-          bg-white dark:bg-surface-800
-          transition-all duration-300
-          ${hover ? 'card-hover' : ''}
-          ${glass ? 'bg-white/10 dark:bg-white/5 backdrop-blur-xl border-white/20' : ''}
-          ${clickable ? 'cursor-pointer active:scale-95' : ''}
+          ${padding} rounded-2xl border border-surface-200 dark:border-surface-800
+          bg-white dark:bg-surface-900 shadow-xs transition-all duration-200
+          ${hover ? 'hover:shadow-md hover:border-surface-300 dark:hover:border-surface-700' : ''}
+          ${clickable ? 'cursor-pointer active:scale-[0.99]' : ''}
           ${className}
         `}
         {...props}
@@ -33,3 +31,4 @@ export const Card = forwardRef(
 );
 
 Card.displayName = 'Card';
+export default Card;

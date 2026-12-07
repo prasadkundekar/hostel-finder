@@ -9,8 +9,5 @@ export const bookingService = {
 
   // Admin operations
   getAll: (params) => api.get('/bookings', { params }),
-  updateStatus: (id, status) => api.put(`/bookings/${id}/status`, { status }),
-
-  // Analytics
   getStats: () => api.get('/bookings/stats'),
 };

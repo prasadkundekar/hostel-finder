@@ -1,15 +1,34 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { HiOutlineHome, HiOutlineHeart, HiOutlineCalendar, HiOutlineBell, HiOutlineArrowRight, HiOutlineSearch } from 'react-icons/hi';
-import { useAuth } from '../context/AuthContext';
+import {
+  HiOutlineHome,
+  HiOutlineHeart,
+  HiOutlineCalendar,
+  HiOutlineBell,
+  HiOutlineArrowRight,
+  HiOutlineSearch,
+  HiOutlineUser,
+  HiOutlineShieldCheck,
+  HiOutlineCheck,
+} from 'react-icons/hi';
+import { useAuth } from '../hooks/useAuth';
 import { bookingService, favoriteService, notificationService, userService } from '../services';
+import { Card, Badge, EmptyState, Alert, Button } from '../components/common';
+import { resolveHostelImage, handleImageError } from '../utils/media';
+import toast from 'react-hot-toast';
 
 const getGreeting = () => {
   const h = new Date().getHours();
   if (h < 12) return 'Good morning';
   if (h < 17) return 'Good afternoon';
   return 'Good evening';
+};
+
+const statusVariants = {
+  pending: 'warning',
+  confirmed: 'success',
+  cancelled: 'danger',
+  completed: 'info',
 };
 
 const Dashboard = () => {
@@ -20,154 +39,324 @@ const Dashboard = () => {
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => { loadData(); }, []);
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      bookingService.getMy(),
+      favoriteService.getMy(),
+      notificationService.getMy(),
+      userService.getRecentlyViewed(),
+    ])
+      .then(([bRes, fRes, nRes, rvRes]) => {
+        if (!active) return;
+        setBookings(bRes.data.bookings || []);
+        setFavorites(fRes.data.favorites || []);
+        setNotifications(nRes.data.notifications || []);
+        setRecentlyViewed(rvRes.data.recentlyViewed || []);
+      })
+      .catch(console.error)
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const loadData = async () => {
+  const handleMarkRead = async (id) => {
     try {
-      const [bRes, fRes, nRes, rvRes] = await Promise.all([
-        bookingService.getMy(), favoriteService.getMy(),
-        notificationService.getMy(), userService.getRecentlyViewed(),
-      ]);
-      setBookings(bRes.data.bookings);
-      setFavorites(fRes.data.favorites);
-      setNotifications(nRes.data.notifications);
-      setRecentlyViewed(rvRes.data.recentlyViewed);
-    } catch (err) { console.error(err); }
-    finally { setLoading(false); }
+      await notificationService.markRead(id);
+      setNotifications((prev) => prev.map((n) => (n._id === id ? { ...n, read: true } : n)));
+    } catch {
+      toast.error('Failed to update notification');
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await notificationService.markAllRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      toast.success('All notifications marked as read');
+    } catch {
+      toast.error('Failed to update notifications');
+    }
   };
 
   const statItems = [
-    { label: 'Active Bookings', value: bookings.filter(b => b.status === 'confirmed').length, icon: HiOutlineCalendar, color: 'from-primary-500 to-primary-600' },
-    { label: 'Saved Hostels', value: favorites.length, icon: HiOutlineHeart, color: 'from-pink-500 to-rose-500' },
-    { label: 'Total Bookings', value: bookings.length, icon: HiOutlineHome, color: 'from-secondary-500 to-cyan-500' },
-    { label: 'Unread Alerts', value: notifications.filter(n => !n.read).length, icon: HiOutlineBell, color: 'from-accent-500 to-amber-500' },
+    {
+      label: 'Active Bookings',
+      value: bookings.filter((b) => b.status === 'confirmed').length,
+      icon: HiOutlineCalendar,
+      tone: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400',
+    },
+    {
+      label: 'Saved Hostels',
+      value: favorites.length,
+      icon: HiOutlineHeart,
+      tone: 'bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400',
+    },
+    {
+      label: 'Total Bookings',
+      value: bookings.length,
+      icon: HiOutlineHome,
+      tone: 'bg-primary-50 text-primary-600 dark:bg-primary-900/30 dark:text-primary-400',
+    },
+    {
+      label: 'Unread Alerts',
+      value: notifications.filter((n) => !n.read).length,
+      icon: HiOutlineBell,
+      tone: 'bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400',
+    },
   ];
 
-  const statusColors = {
-    pending: 'bg-yellow-100 text-yellow-700', confirmed: 'bg-green-100 text-green-700',
-    cancelled: 'bg-red-100 text-red-700', completed: 'bg-blue-100 text-blue-700',
-  };
+  if (loading) {
+    return (
+      <div className="min-h-screen pt-20 bg-surface-50 dark:bg-surface-950">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+          <div className="h-10 w-64 skeleton rounded-xl" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[...Array(4)].map((_, i) => (
+              <div key={i} className="h-28 skeleton rounded-2xl" />
+            ))}
+          </div>
+          <div className="h-64 skeleton rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
 
-  if (loading) return <div className="min-h-screen pt-20 flex items-center justify-center"><div className="w-10 h-10 border-4 border-primary-500/30 border-t-primary-500 rounded-full animate-spin" /></div>;
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
-    <div className="min-h-screen pt-20 bg-surface-50 dark:bg-surface-950">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Welcome */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
-          <h1 className="font-display text-3xl font-bold text-surface-900 dark:text-white">
-            {getGreeting()}, {user?.name?.split(' ')[0]}! 👋
-          </h1>
-          <p className="text-surface-500 mt-1">Here's what's happening with your hostel journey</p>
-        </motion.div>
+    <div className="min-h-screen pt-20 pb-16 bg-surface-50 dark:bg-surface-950">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-surface-900 dark:text-white">
+              {getGreeting()}, {user?.name?.split(' ')[0]}
+            </h1>
+            <p className="text-sm text-surface-500 dark:text-surface-400 mt-1">
+              Track your hostel reservations, saved properties, and account alerts.
+            </p>
+          </div>
+          <div className="flex items-center gap-2.5">
+            {user?.role === 'admin' && (
+              <Link to="/admin">
+                <Button variant="outline" size="sm">
+                  <HiOutlineShieldCheck className="w-4 h-4" />
+                  Admin Panel
+                </Button>
+              </Link>
+            )}
+            <Link to="/search">
+              <Button size="sm">
+                <HiOutlineSearch className="w-4 h-4" />
+                Explore Hostels
+              </Button>
+            </Link>
+          </div>
+        </div>
 
-        {/* Quick Search */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="mb-8">
-          <Link to="/search" className="flex items-center gap-3 p-4 rounded-2xl bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700 hover:border-primary-300 dark:hover:border-primary-700 transition-colors group">
-            <HiOutlineSearch className="w-5 h-5 text-surface-400 group-hover:text-primary-500 transition-colors" />
-            <span className="text-surface-400 group-hover:text-surface-500 transition-colors">Search for hostels...</span>
-          </Link>
-        </motion.div>
+        {/* Owner Application Status Banner */}
+        {user?.ownerStatus === 'pending' && (
+          <Alert variant="warning" title="Owner application under review" className="mb-6">
+            Your property owner application for <strong>{user.ownerApplication?.businessName}</strong> is pending administrator verification.
+          </Alert>
+        )}
 
         {/* Stats */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          {statItems.map((stat, i) => (
-            <motion.div key={stat.label} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.05 }}
-              className="p-5 rounded-2xl bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700 card-hover">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-surface-500 mb-1">{stat.label}</p>
-                  <p className="text-3xl font-bold text-surface-900 dark:text-white">{stat.value}</p>
+          {statItems.map((stat) => {
+            const Icon = stat.icon;
+            return (
+              <Card key={stat.label} padding="p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-medium text-surface-500 dark:text-surface-400 mb-1">
+                      {stat.label}
+                    </p>
+                    <p className="font-display text-2xl sm:text-3xl font-bold text-surface-900 dark:text-white">
+                      {stat.value}
+                    </p>
+                  </div>
+                  <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 ${stat.tone}`}>
+                    <Icon className="w-5 h-5" />
+                  </div>
                 </div>
-                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center`}>
-                  <stat.icon className="w-6 h-6 text-white" />
-                </div>
-              </div>
-            </motion.div>
-          ))}
+              </Card>
+            );
+          })}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           {/* Recent Bookings */}
-          <div className="lg:col-span-2">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-display text-xl font-semibold text-surface-900 dark:text-white">Recent Bookings</h2>
-              <Link to="/bookings" className="text-sm text-primary-600 hover:text-primary-700 flex items-center gap-1">View all <HiOutlineArrowRight className="w-4 h-4" /></Link>
+          <div className="lg:col-span-2 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold text-surface-900 dark:text-white">
+                Recent Bookings
+              </h2>
+              <Link
+                to="/bookings"
+                className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline inline-flex items-center gap-1"
+              >
+                View all <HiOutlineArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
-            <div className="space-y-3">
-              {bookings.slice(0, 5).map((b) => (
-                <motion.div key={b._id} initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                  className="flex items-center gap-4 p-4 rounded-xl bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700 hover:shadow-md transition-shadow">
-                  <img src={b.hostel?.images?.[0] || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=200'} alt=""
-                    className="w-16 h-16 rounded-xl object-cover shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-semibold text-sm truncate text-surface-900 dark:text-white">{b.hostel?.name || 'Hostel'}</h4>
-                    <p className="text-xs text-surface-500">{new Date(b.checkIn).toLocaleDateString()} → {new Date(b.checkOut).toLocaleDateString()}</p>
-                  </div>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-semibold capitalize ${statusColors[b.status]}`}>{b.status}</span>
-                  <span className="font-semibold text-sm text-primary-600 hidden sm:block">₹{b.totalPrice?.toLocaleString()}</span>
-                </motion.div>
-              ))}
-              {bookings.length === 0 && (
-                <div className="text-center py-12 rounded-2xl bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700">
-                  <div className="text-4xl mb-3">📋</div>
-                  <p className="text-surface-500">No bookings yet.</p>
-                  <Link to="/search" className="text-primary-600 text-sm font-medium mt-2 inline-block">Find a hostel →</Link>
-                </div>
-              )}
-            </div>
+
+            {bookings.length === 0 ? (
+              <EmptyState
+                icon={HiOutlineCalendar}
+                title="No bookings yet"
+                description="Once you reserve a hostel room, your upcoming and past stays will appear here."
+                actionLabel="Find a Hostel"
+                actionPath="/search"
+              />
+            ) : (
+              <div className="space-y-3">
+                {bookings.slice(0, 5).map((b) => (
+                  <Card key={b._id} padding="p-4" hover className="flex items-center gap-4">
+                    <img
+                      src={resolveHostelImage(b.hostel?.images?.[0])}
+                      alt={b.hostel?.name || 'Hostel'}
+                      onError={handleImageError}
+                      className="w-16 h-16 rounded-xl object-cover shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <Link
+                        to={b.hostel?._id ? `/hostel/${b.hostel._id}` : '/bookings'}
+                        className="font-semibold text-sm text-surface-900 dark:text-white hover:text-primary-600 truncate block"
+                      >
+                        {b.hostel?.name || 'Hostel'}
+                      </Link>
+                      <p className="text-xs text-surface-500 mt-0.5">
+                        {new Date(b.checkIn).toLocaleDateString()} – {new Date(b.checkOut).toLocaleDateString()} ·{' '}
+                        <span className="capitalize">{b.roomType}</span>
+                      </p>
+                    </div>
+                    <div className="flex flex-col sm:flex-row items-end sm:items-center gap-2 shrink-0">
+                      <Badge variant={statusVariants[b.status] || 'secondary'} size="sm" className="capitalize">
+                        {b.status}
+                      </Badge>
+                      <span className="font-display font-bold text-sm text-surface-900 dark:text-white">
+                        ₹{b.totalPrice?.toLocaleString()}
+                      </span>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
           </div>
 
-          {/* Sidebar */}
+          {/* Right Sidebar */}
           <div className="space-y-6">
-            {/* Quick Actions */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700">
-              <h3 className="font-display font-semibold mb-3 text-surface-900 dark:text-white">Quick Actions</h3>
-              <div className="grid grid-cols-2 gap-2">
+            {/* Quick Links */}
+            <Card padding="p-5">
+              <h2 className="font-display font-bold text-base text-surface-900 dark:text-white mb-3">
+                Quick Actions
+              </h2>
+              <div className="grid grid-cols-2 gap-2.5">
                 {[
-                  { label: 'Find Hostel', path: '/search', icon: '🔍' },
-                  { label: 'Favorites', path: '/favorites', icon: '❤️' },
-                  { label: 'Bookings', path: '/bookings', icon: '📋' },
-                  { label: 'Profile', path: '/profile', icon: '👤' },
-                ].map((a) => (
-                  <Link key={a.label} to={a.path} className="p-3 rounded-xl bg-surface-50 dark:bg-surface-700/50 hover:bg-surface-100 dark:hover:bg-surface-700 transition-colors text-center text-sm">
-                    <div className="text-2xl mb-1">{a.icon}</div>
-                    <span className="text-xs font-medium text-surface-700 dark:text-surface-300">{a.label}</span>
-                  </Link>
-                ))}
+                  { label: 'Explore', path: '/search', icon: HiOutlineSearch },
+                  { label: 'Favorites', path: '/favorites', icon: HiOutlineHeart },
+                  { label: 'Bookings', path: '/bookings', icon: HiOutlineCalendar },
+                  { label: 'Profile', path: '/profile', icon: HiOutlineUser },
+                ].map((a) => {
+                  const Icon = a.icon;
+                  return (
+                    <Link
+                      key={a.label}
+                      to={a.path}
+                      className="flex flex-col items-center gap-1.5 p-3.5 rounded-xl bg-surface-50 dark:bg-surface-800/70 hover:bg-surface-100 dark:hover:bg-surface-800 border border-surface-200/70 dark:border-surface-700 transition-colors"
+                    >
+                      <Icon className="w-5 h-5 text-primary-600 dark:text-primary-400" />
+                      <span className="text-xs font-semibold text-surface-700 dark:text-surface-200">
+                        {a.label}
+                      </span>
+                    </Link>
+                  );
+                })}
               </div>
-            </div>
+            </Card>
 
             {/* Notifications */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700">
-              <h3 className="font-display font-semibold mb-3 text-surface-900 dark:text-white">Notifications</h3>
-              <div className="space-y-3">
-                {notifications.slice(0, 4).map((n) => (
-                  <div key={n._id} className={`p-3 rounded-lg text-sm ${n.read ? 'bg-surface-50 dark:bg-surface-700/30' : 'bg-primary-50 dark:bg-primary-900/20 border-l-3 border-primary-500'}`}>
-                    <p className="font-medium text-xs text-surface-900 dark:text-white">{n.title}</p>
-                    <p className="text-xs text-surface-500 mt-0.5">{n.message}</p>
+            <Card padding="p-5">
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="font-display font-bold text-base text-surface-900 dark:text-white">
+                  Notifications
+                </h2>
+                {unreadCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleMarkAllRead}
+                    className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline"
+                  >
+                    Mark all read
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                {notifications.slice(0, 5).map((n) => (
+                  <div
+                    key={n._id}
+                    className={`p-3 rounded-xl border text-xs ${
+                      n.read
+                        ? 'bg-surface-50 dark:bg-surface-800/40 border-surface-200/70 dark:border-surface-800'
+                        : 'bg-primary-50/70 dark:bg-primary-900/20 border-primary-200 dark:border-primary-800'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-semibold text-surface-900 dark:text-white">{n.title}</p>
+                      {!n.read && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkRead(n._id)}
+                          aria-label="Mark notification as read"
+                          className="text-primary-600 hover:text-primary-700 shrink-0"
+                        >
+                          <HiOutlineCheck className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                    <p className="text-surface-600 dark:text-surface-400 mt-0.5">{n.message}</p>
                   </div>
                 ))}
-                {notifications.length === 0 && <p className="text-sm text-surface-500 text-center py-4">No notifications</p>}
+                {notifications.length === 0 && (
+                  <p className="text-xs text-surface-500 text-center py-4">No notifications yet</p>
+                )}
               </div>
-            </div>
+            </Card>
 
             {/* Recently Viewed */}
             {recentlyViewed.length > 0 && (
-              <div className="p-5 rounded-2xl bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700">
-                <h3 className="font-display font-semibold mb-3 text-surface-900 dark:text-white">Recently Viewed</h3>
+              <Card padding="p-5">
+                <h2 className="font-display font-bold text-base text-surface-900 dark:text-white mb-3">
+                  Recently Viewed
+                </h2>
                 <div className="space-y-2">
                   {recentlyViewed.slice(0, 4).map((rv) => (
-                    <Link key={rv.hostel?._id} to={`/hostel/${rv.hostel?._id}`} className="flex items-center gap-3 p-2 rounded-lg hover:bg-surface-50 dark:hover:bg-surface-700/50 transition-colors">
-                      <img src={rv.hostel?.images?.[0] || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=100'} alt="" className="w-10 h-10 rounded-lg object-cover" />
+                    <Link
+                      key={rv.hostel?._id}
+                      to={`/hostel/${rv.hostel?._id}`}
+                      className="flex items-center gap-3 p-2 rounded-xl hover:bg-surface-50 dark:hover:bg-surface-800 transition-colors"
+                    >
+                      <img
+                        src={resolveHostelImage(rv.hostel?.images?.[0])}
+                        alt={rv.hostel?.name}
+                        onError={handleImageError}
+                        className="w-11 h-11 rounded-lg object-cover shrink-0"
+                      />
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium truncate text-surface-900 dark:text-white">{rv.hostel?.name}</p>
+                        <p className="text-sm font-semibold truncate text-surface-900 dark:text-white">
+                          {rv.hostel?.name}
+                        </p>
                         <p className="text-xs text-surface-500">{rv.hostel?.address?.city}</p>
                       </div>
                     </Link>
                   ))}
                 </div>
-              </div>
+              </Card>
             )}
           </div>
         </div>

@@ -1,43 +1,57 @@
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
+import env from './env.js';
+import logger from '../utils/logger.js';
 
 let mongoServer = null;
 
 const connectDB = async () => {
   try {
-    // Try connecting to the configured MongoDB URI first
-    const uri = process.env.MONGODB_URI || 'mongodb://localhost:27017/hostel-finder';
-
     try {
-      const conn = await mongoose.connect(uri, { serverSelectionTimeoutMS: 3000 });
-      console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
+      const conn = await mongoose.connect(env.mongodbUri, { serverSelectionTimeoutMS: 3000 });
+      logger.info('MongoDB connected', { host: conn.connection.host, dbName: conn.connection.name });
       return conn;
     } catch (primaryError) {
-      // If primary connection fails, fall back to in-memory MongoDB for development
-      if (process.env.NODE_ENV === 'production') {
+      if (!env.allowInMemoryDb || env.isProduction) {
         throw primaryError;
       }
 
-      console.log('⚠️  Local/Atlas MongoDB not available. Starting in-memory MongoDB for development...');
+      logger.warn('Primary MongoDB unavailable; starting in-memory MongoDB for development');
       mongoServer = await MongoMemoryServer.create();
       const memUri = mongoServer.getUri();
       const conn = await mongoose.connect(memUri);
-      console.log(`✅ In-Memory MongoDB Connected (dev mode)`);
-      console.log('💡 Tip: Set MONGODB_URI in .env to a MongoDB Atlas URI for persistent data');
+      logger.info('In-memory MongoDB connected (dev mode)');
       return conn;
     }
   } catch (error) {
-    console.error(`❌ MongoDB Connection Error: ${error.message}`);
-    process.exit(1);
+    logger.error('MongoDB connection failed', { error: error.message });
+    throw error;
   }
 };
 
-// Graceful shutdown
-process.on('SIGINT', async () => {
-  await mongoose.disconnect();
-  if (mongoServer) await mongoServer.stop();
-  process.exit(0);
-});
+export const closeDB = async () => {
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+  }
+  if (mongoServer) {
+    await mongoServer.stop();
+    mongoServer = null;
+  }
+};
+
+export const getDbStatus = () => {
+  const states = {
+    0: 'disconnected',
+    1: 'connected',
+    2: 'connecting',
+    3: 'disconnecting',
+  };
+  return {
+    readyState: mongoose.connection.readyState,
+    state: states[mongoose.connection.readyState] || 'unknown',
+    inMemory: Boolean(mongoServer),
+  };
+};
 
 export default connectDB;
 export { mongoServer };

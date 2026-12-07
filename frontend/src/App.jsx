@@ -1,6 +1,7 @@
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './hooks/useAuth';
 import { ThemeProvider } from './context/ThemeContext';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect } from 'react';
@@ -105,10 +106,10 @@ const App = () => (
     <AuthProvider>
       <Router>
         <ScrollToTop />
-        <Toaster position="top-center" toastOptions={{
+        <Toaster position="top-center" containerStyle={{ top: 72 }} toastOptions={{
           duration: 3000,
-          style: { background: '#1e293b', color: '#f1f5f9', borderRadius: '12px', padding: '12px 20px', fontSize: '14px', boxShadow: '0 20px 40px rgba(0,0,0,0.2)' },
-          success: { iconTheme: { primary: '#22c55e', secondary: '#fff' } },
+          style: { background: '#0f172a', color: '#f8fafc', borderRadius: '12px', padding: '10px 18px', fontSize: '13px', boxShadow: '0 10px 25px rgba(15,23,42,0.2)' },
+          success: { iconTheme: { primary: '#10b981', secondary: '#fff' } },
           error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
         }} />
         <AppRoutes />

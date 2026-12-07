@@ -1,18 +1,38 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { HiOutlineUser, HiOutlineMail, HiOutlinePhone, HiOutlineLockClosed, HiOutlineExclamation } from 'react-icons/hi';
-import { useAuth } from '../context/AuthContext';
-import { userService } from '../services';
-import api from '../services/api';
+import {
+  HiOutlineUser,
+  HiOutlineMail,
+  HiOutlinePhone,
+  HiOutlineLockClosed,
+  HiOutlineExclamation,
+  HiOutlineOfficeBuilding,
+} from 'react-icons/hi';
+import { useAuth } from '../hooks/useAuth';
+import { authService, userService } from '../services';
+import { Card, Input, Button, Badge, Alert, ConfirmModal } from '../components/common';
 import toast from 'react-hot-toast';
 
 const Profile = () => {
   const { user, updateUser, logout } = useAuth();
   const [form, setForm] = useState({ name: user?.name || '', phone: user?.phone || '' });
   const [saving, setSaving] = useState(false);
-  const [passForm, setPassForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+
+  const [passForm, setPassForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
   const [changingPass, setChangingPass] = useState(false);
-  const [showDanger, setShowDanger] = useState(false);
+
+  const [ownerForm, setOwnerForm] = useState({
+    businessName: '',
+    phone: user?.phone || '',
+    notes: '',
+  });
+  const [applyingOwner, setApplyingOwner] = useState(false);
+
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -20,125 +40,273 @@ const Profile = () => {
     try {
       const { data } = await userService.updateProfile(form);
       updateUser(data.user);
-      toast.success('Profile updated!');
-    } catch (err) { toast.error(err.response?.data?.message || 'Failed'); }
-    finally { setSaving(false); }
+      toast.success('Profile updated');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update profile');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handlePasswordChange = async (e) => {
     e.preventDefault();
-    if (passForm.newPassword.length < 6) { toast.error('Password must be at least 6 characters'); return; }
-    if (passForm.newPassword !== passForm.confirmPassword) { toast.error('Passwords do not match'); return; }
+    if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(passForm.newPassword)) {
+      toast.error('Password must be at least 8 characters with a letter and a number');
+      return;
+    }
+    if (passForm.newPassword !== passForm.confirmPassword) {
+      toast.error('Passwords do not match');
+      return;
+    }
     setChangingPass(true);
     try {
-      await api.put('/auth/change-password', { currentPassword: passForm.currentPassword, newPassword: passForm.newPassword });
-      toast.success('Password changed!');
+      await authService.changePassword(passForm.currentPassword, passForm.newPassword);
+      toast.success('Password changed. Please sign in again.');
       setPassForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-    } catch (err) { toast.error(err.response?.data?.message || 'Failed to change password'); }
-    finally { setChangingPass(false); }
+      logout();
+    } catch (err) {
+      toast.error(
+        err.response?.data?.errors?.[0]?.message ||
+          err.response?.data?.message ||
+          'Failed to change password'
+      );
+    } finally {
+      setChangingPass(false);
+    }
   };
 
-  const memberSince = user?.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'N/A';
+  const handleOwnerApplication = async (e) => {
+    e.preventDefault();
+    setApplyingOwner(true);
+    try {
+      const { data } = await userService.applyForOwner(ownerForm);
+      updateUser(data.user);
+      toast.success(data.message || 'Owner application submitted');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to submit application');
+    } finally {
+      setApplyingOwner(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true);
+    try {
+      await userService.deleteAccount();
+      setShowDeleteModal(false);
+      logout();
+      toast.success('Account deleted');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete account');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const memberSince = user?.createdAt
+    ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+    : 'N/A';
 
   return (
-    <div className="min-h-screen pt-20 bg-surface-50 dark:bg-surface-950">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="font-display text-3xl font-bold text-surface-900 dark:text-white mb-2">Profile Settings</h1>
-          <p className="text-surface-500 mb-8">Manage your account information</p>
+    <div className="min-h-screen pt-20 pb-16 bg-surface-50 dark:bg-surface-950">
+      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        <div>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-surface-900 dark:text-white">
+            Profile Settings
+          </h1>
+          <p className="text-sm text-surface-500 dark:text-surface-400 mt-1">
+            Manage your personal details, password, and owner application status.
+          </p>
+        </div>
 
-          {/* Avatar */}
-          <div className="flex items-center gap-6 mb-8 p-6 rounded-2xl bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700">
-            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary-500 to-secondary-500 flex items-center justify-center text-white text-3xl font-bold shadow-lg">
-              {user?.name?.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <h2 className="font-display text-xl font-semibold text-surface-900 dark:text-white">{user?.name}</h2>
-              <p className="text-surface-500 text-sm">{user?.email}</p>
-              <div className="flex items-center gap-2 mt-1">
-                <span className="inline-block px-3 py-0.5 rounded-full text-xs font-semibold capitalize bg-primary-100 text-primary-700 dark:bg-primary-900/30 dark:text-primary-400">{user?.role}</span>
-                <span className="text-xs text-surface-400">Member since {memberSince}</span>
-              </div>
+        {/* Summary Card */}
+        <Card className="flex items-center gap-5">
+          <div className="w-16 h-16 rounded-2xl bg-primary-600 flex items-center justify-center text-white text-2xl font-bold shrink-0">
+            {user?.name?.charAt(0).toUpperCase()}
+          </div>
+          <div className="min-w-0">
+            <h2 className="font-display text-lg font-bold text-surface-900 dark:text-white truncate">
+              {user?.name}
+            </h2>
+            <p className="text-sm text-surface-500 truncate">{user?.email}</p>
+            <div className="flex flex-wrap items-center gap-2 mt-2">
+              <Badge variant="primary" size="sm" className="capitalize">
+                {user?.role}
+              </Badge>
+              {user?.ownerStatus && user.ownerStatus !== 'none' && (
+                <Badge
+                  variant={
+                    user.ownerStatus === 'approved'
+                      ? 'success'
+                      : user.ownerStatus === 'rejected'
+                      ? 'danger'
+                      : 'warning'
+                  }
+                  size="sm"
+                  className="capitalize"
+                >
+                  Owner: {user.ownerStatus}
+                </Badge>
+              )}
+              <span className="text-xs text-surface-400">Member since {memberSince}</span>
             </div>
           </div>
+        </Card>
 
-          {/* Profile Form */}
-          <form onSubmit={handleSubmit} className="space-y-5 p-6 rounded-2xl bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700 mb-6">
-            <h3 className="font-display font-semibold text-lg text-surface-900 dark:text-white">Personal Information</h3>
-            <div>
-              <label className="block text-sm font-medium mb-1.5 text-surface-700 dark:text-surface-300">Full Name</label>
-              <div className="relative">
-                <HiOutlineUser className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-400" />
-                <input type="text" required value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500" />
-              </div>
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1.5 text-surface-700 dark:text-surface-300">Email</label>
-              <div className="relative">
-                <HiOutlineMail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-400" />
-                <input type="email" disabled value={user?.email}
-                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-surface-200 dark:border-surface-700 bg-surface-100 dark:bg-surface-900 text-surface-500 cursor-not-allowed" />
-              </div>
-              <p className="text-xs text-surface-400 mt-1">Email cannot be changed</p>
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1.5 text-surface-700 dark:text-surface-300">Phone</label>
-              <div className="relative">
-                <HiOutlinePhone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-400" />
-                <input type="tel" value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })}
-                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500" />
-              </div>
-            </div>
-            <button type="submit" disabled={saving} className="btn-gradient !py-3 !px-8 !rounded-xl">
-              {saving ? 'Saving...' : 'Save Changes'}
-            </button>
+        {/* Personal Info */}
+        <Card>
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <h3 className="font-display font-bold text-lg text-surface-900 dark:text-white">
+              Personal Information
+            </h3>
+            <Input
+              label="Full Name"
+              type="text"
+              required
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+              startIcon={<HiOutlineUser className="w-5 h-5" />}
+            />
+            <Input
+              label="Email Address"
+              type="email"
+              disabled
+              value={user?.email || ''}
+              helperText="Email address cannot be modified."
+              startIcon={<HiOutlineMail className="w-5 h-5" />}
+            />
+            <Input
+              label="Phone Number"
+              type="tel"
+              value={form.phone}
+              onChange={(e) => setForm({ ...form, phone: e.target.value })}
+              startIcon={<HiOutlinePhone className="w-5 h-5" />}
+            />
+            <Button type="submit" isLoading={saving}>
+              Save Changes
+            </Button>
           </form>
+        </Card>
 
-          {/* Change Password */}
-          <form onSubmit={handlePasswordChange} className="space-y-5 p-6 rounded-2xl bg-white dark:bg-surface-800 border border-surface-200 dark:border-surface-700 mb-6">
-            <h3 className="font-display font-semibold text-lg text-surface-900 dark:text-white">Change Password</h3>
-            {['currentPassword', 'newPassword', 'confirmPassword'].map(field => (
-              <div key={field}>
-                <label className="block text-sm font-medium mb-1.5 text-surface-700 dark:text-surface-300 capitalize">
-                  {field.replace(/([A-Z])/g, ' $1').trim()}
-                </label>
-                <div className="relative">
-                  <HiOutlineLockClosed className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-400" />
-                  <input type="password" value={passForm[field]} onChange={e => setPassForm({ ...passForm, [field]: e.target.value })}
-                    placeholder="••••••••" required
-                    className="w-full pl-12 pr-4 py-3 rounded-xl border border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-900 text-surface-900 dark:text-white outline-none focus:ring-2 focus:ring-primary-500" />
-                </div>
-              </div>
-            ))}
-            <button type="submit" disabled={changingPass} className="btn-gradient !py-3 !px-8 !rounded-xl">
-              {changingPass ? 'Changing...' : 'Change Password'}
-            </button>
-          </form>
-
-          {/* Danger Zone */}
-          <div className="p-6 rounded-2xl border-2 border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-900/10">
-            <div className="flex items-center gap-2 mb-3">
-              <HiOutlineExclamation className="w-5 h-5 text-red-500" />
-              <h3 className="font-display font-semibold text-lg text-red-700 dark:text-red-400">Danger Zone</h3>
+        {/* Owner Application */}
+        {user?.role === 'student' && (
+          <Card className="space-y-4">
+            <div className="flex items-center gap-2">
+              <HiOutlineOfficeBuilding className="w-5 h-5 text-primary-600" />
+              <h3 className="font-display font-bold text-lg text-surface-900 dark:text-white">
+                Property Owner Application
+              </h3>
             </div>
-            <p className="text-sm text-surface-500 mb-4">Once you delete your account, there is no going back.</p>
-            {!showDanger ? (
-              <button onClick={() => setShowDanger(true)} className="px-4 py-2 rounded-xl text-sm font-medium text-red-600 bg-red-100 hover:bg-red-200 dark:bg-red-900/30 dark:hover:bg-red-900/50 transition-colors">
-                Delete Account
-              </button>
+
+            {user.ownerStatus === 'pending' ? (
+              <Alert variant="warning">
+                Your application for <strong>{user.ownerApplication?.businessName}</strong> is pending administrator approval.
+              </Alert>
             ) : (
-              <div className="flex items-center gap-3">
-                <button onClick={() => { logout(); toast.success('Account deleted (demo)'); }} className="px-4 py-2 rounded-xl text-sm font-medium text-white bg-red-600 hover:bg-red-700 transition-colors">
-                  Confirm Delete
-                </button>
-                <button onClick={() => setShowDanger(false)} className="px-4 py-2 rounded-xl text-sm font-medium text-surface-600 hover:bg-surface-100 dark:hover:bg-surface-700 transition-colors">
-                  Cancel
-                </button>
-              </div>
+              <form onSubmit={handleOwnerApplication} className="space-y-4">
+                {user.ownerStatus === 'rejected' && (
+                  <Alert variant="error">
+                    Previous application was rejected
+                    {user.ownerApplication?.rejectionReason
+                      ? `: ${user.ownerApplication.rejectionReason}`
+                      : '.'}{' '}
+                    You may update your details and reapply.
+                  </Alert>
+                )}
+                <Input
+                  label="Property / Business Name"
+                  type="text"
+                  required
+                  value={ownerForm.businessName}
+                  onChange={(e) => setOwnerForm({ ...ownerForm, businessName: e.target.value })}
+                  placeholder="e.g., Horizon Student Homes"
+                />
+                <div>
+                  <label className="block text-sm font-medium text-surface-700 dark:text-surface-300 mb-1.5">
+                    Property Notes (Optional)
+                  </label>
+                  <textarea
+                    value={ownerForm.notes}
+                    onChange={(e) => setOwnerForm({ ...ownerForm, notes: e.target.value })}
+                    placeholder="Briefly describe the hostels you manage..."
+                    rows={2}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-surface-300 dark:border-surface-700 bg-white dark:bg-surface-900 text-sm focus:border-primary-600 focus:outline-none resize-none"
+                  />
+                </div>
+                <Button type="submit" variant="outline" isLoading={applyingOwner}>
+                  Apply for Owner Account
+                </Button>
+              </form>
             )}
-          </div>
-        </motion.div>
+          </Card>
+        )}
+
+        {/* Password Change */}
+        <Card>
+          <form onSubmit={handlePasswordChange} className="space-y-4">
+            <h3 className="font-display font-bold text-lg text-surface-900 dark:text-white">
+              Change Password
+            </h3>
+            <Input
+              label="Current Password"
+              type="password"
+              required
+              value={passForm.currentPassword}
+              onChange={(e) => setPassForm({ ...passForm, currentPassword: e.target.value })}
+              placeholder="••••••••"
+              startIcon={<HiOutlineLockClosed className="w-5 h-5" />}
+            />
+            <Input
+              label="New Password"
+              type="password"
+              required
+              value={passForm.newPassword}
+              onChange={(e) => setPassForm({ ...passForm, newPassword: e.target.value })}
+              placeholder="Min. 8 chars with letter & number"
+              startIcon={<HiOutlineLockClosed className="w-5 h-5" />}
+            />
+            <Input
+              label="Confirm New Password"
+              type="password"
+              required
+              value={passForm.confirmPassword}
+              onChange={(e) => setPassForm({ ...passForm, confirmPassword: e.target.value })}
+              placeholder="••••••••"
+              startIcon={<HiOutlineLockClosed className="w-5 h-5" />}
+            />
+            <Button type="submit" isLoading={changingPass}>
+              Update Password
+            </Button>
+          </form>
+        </Card>
+
+        {/* Danger Zone */}
+        {user?.role !== 'admin' && (
+          <Card className="border-red-200 dark:border-red-900/50 bg-red-50/40 dark:bg-red-950/20">
+            <div className="flex items-center gap-2 mb-2">
+              <HiOutlineExclamation className="w-5 h-5 text-red-600" />
+              <h3 className="font-display font-bold text-base text-red-700 dark:text-red-400">
+                Delete Account
+              </h3>
+            </div>
+            <p className="text-sm text-surface-600 dark:text-surface-400 mb-4">
+              Permanently remove your account, saved favorites, and notifications. Active bookings must be cancelled first.
+            </p>
+            <Button variant="danger" size="sm" onClick={() => setShowDeleteModal(true)}>
+              Delete Account
+            </Button>
+          </Card>
+        )}
+
+        <ConfirmModal
+          isOpen={showDeleteModal}
+          onClose={() => !deleting && setShowDeleteModal(false)}
+          onConfirm={handleDeleteAccount}
+          loading={deleting}
+          title="Delete your account?"
+          description="This action permanently deletes your HostelHub account and cannot be undone."
+          confirmLabel="Delete Permanently"
+        />
       </div>
     </div>
   );

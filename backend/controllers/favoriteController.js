@@ -1,59 +1,41 @@
-import Favorite from '../models/Favorite.js';
-import ApiError from '../utils/apiError.js';
+import * as favoriteService from '../services/favoriteService.js';
+import { sendSuccess } from '../utils/apiResponse.js';
 
-// @desc    Toggle favorite (add/remove)
-// @route   POST /api/favorites/:hostelId
 export const toggleFavorite = async (req, res, next) => {
   try {
-    const { hostelId } = req.params;
-    const userId = req.user._id;
-
-    const existing = await Favorite.findOne({ user: userId, hostel: hostelId });
-
-    if (existing) {
-      await Favorite.findByIdAndDelete(existing._id);
-      res.json({ success: true, isFavorited: false, message: 'Removed from favorites' });
-    } else {
-      await Favorite.create({ user: userId, hostel: hostelId });
-      res.json({ success: true, isFavorited: true, message: 'Added to favorites' });
-    }
+    const result = await favoriteService.toggleFavorite(req.user._id, req.params.hostelId);
+    return sendSuccess(res, {
+      message: result.message,
+      data: { isFavorited: result.isFavorited },
+    });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
-// @desc    Get my favorites
-// @route   GET /api/favorites
+export const removeFavorite = async (req, res, next) => {
+  try {
+    await favoriteService.removeFavorite(req.user._id, req.params.hostelId);
+    return sendSuccess(res, { message: 'Removed from favorites' });
+  } catch (error) {
+    return next(error);
+  }
+};
+
 export const getMyFavorites = async (req, res, next) => {
   try {
-    const favorites = await Favorite.find({ user: req.user._id })
-      .populate({
-        path: 'hostel',
-        select: 'name images address rating reviewCount roomTypes amenities type',
-        populate: { path: 'owner', select: 'name' },
-      })
-      .sort('-createdAt');
-
-    res.json({
-      success: true,
-      favorites: favorites.filter((f) => f.hostel), // filter out deleted hostels
-    });
+    const favorites = await favoriteService.getUserFavorites(req.user._id);
+    return sendSuccess(res, { data: { favorites } });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
-// @desc    Check if hostel is favorited
-// @route   GET /api/favorites/check/:hostelId
 export const checkFavorite = async (req, res, next) => {
   try {
-    const exists = await Favorite.findOne({
-      user: req.user._id,
-      hostel: req.params.hostelId,
-    });
-
-    res.json({ success: true, isFavorited: !!exists });
+    const isFavorited = await favoriteService.checkFavorite(req.user._id, req.params.hostelId);
+    return sendSuccess(res, { data: { isFavorited } });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };

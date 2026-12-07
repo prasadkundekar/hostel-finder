@@ -1,111 +1,180 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { HiOutlineMail, HiOutlineLockClosed, HiOutlineEye, HiOutlineEyeOff } from 'react-icons/hi';
-import { useAuth } from '../context/AuthContext';
+import {
+  HiOutlineMail,
+  HiOutlineLockClosed,
+  HiOutlineEye,
+  HiOutlineEyeOff,
+  HiOutlineOfficeBuilding,
+  HiOutlineShieldCheck,
+} from 'react-icons/hi';
+import { useAuth } from '../hooks/useAuth';
+import { Input, Button, Alert } from '../components/common';
+import { AUTH_COVER_IMAGE, handleImageError } from '../utils/media';
 import toast from 'react-hot-toast';
 
 const Login = () => {
   const [form, setForm] = useState({ email: '', password: '' });
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMsg('');
     setLoading(true);
     try {
-      await login(form.email, form.password);
+      const data = await login(form.email, form.password);
       toast.success('Welcome back!');
-      navigate('/dashboard');
+      navigate(data.user?.role === 'admin' ? '/admin' : '/dashboard');
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Login failed');
+      const msg = err.response?.data?.message || 'Invalid email or password';
+      setErrorMsg(msg);
+      toast.error(msg);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex">
-      {/* Left: Illustration */}
-      <div className="hidden lg:flex lg:w-1/2 gradient-bg items-center justify-center p-12 relative overflow-hidden">
-        <div className="absolute inset-0 opacity-10 bg-[url('https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=1920')] bg-cover bg-center" />
-        <div className="relative z-10 text-center text-white max-w-md">
-          <div className="text-6xl mb-6">🏨</div>
-          <h2 className="font-display text-4xl font-bold mb-4">Welcome Back!</h2>
-          <p className="text-white/80 text-lg">Sign in to access your dashboard, bookings, and saved hostels.</p>
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-surface-50 dark:bg-surface-950">
+      {/* Left Visual Panel */}
+      <div className="hidden lg:flex relative bg-surface-900 text-white p-12 flex-col justify-between overflow-hidden">
+        <img
+          src={AUTH_COVER_IMAGE}
+          alt="Student apartment interior"
+          onError={handleImageError}
+          className="absolute inset-0 w-full h-full object-cover opacity-35"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-surface-950/90 via-surface-950/60 to-surface-950/80" />
+
+        <Link to="/" className="relative z-10 inline-flex items-center gap-2.5 self-start">
+          <div className="w-9 h-9 rounded-xl bg-primary-600 flex items-center justify-center text-white">
+            <HiOutlineOfficeBuilding className="w-5 h-5" />
+          </div>
+          <span className="font-display text-lg font-extrabold">HostelHub</span>
+        </Link>
+
+        <div className="relative z-10 max-w-md space-y-4">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-semibold">
+            <HiOutlineShieldCheck className="w-4 h-4 text-emerald-400" />
+            Verified Student Marketplace
+          </span>
+          <h2 className="font-display text-3xl font-bold leading-tight">
+            Manage your bookings, saved hostels, and stay reviews in one place.
+          </h2>
+          <p className="text-sm text-surface-300 leading-relaxed">
+            Sign in as a student, property owner, or administrator to access your personalized workspace.
+          </p>
         </div>
+
+        <p className="relative z-10 text-xs text-surface-400">
+          Secure JWT session authentication
+        </p>
       </div>
 
-      {/* Right: Form */}
-      <div className="flex-1 flex items-center justify-center p-6 sm:p-12 bg-white dark:bg-surface-900">
-        <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="w-full max-w-md">
-          <Link to="/" className="flex items-center gap-2 mb-10">
-            <div className="w-9 h-9 rounded-xl gradient-bg flex items-center justify-center text-white font-bold text-lg">H</div>
-            <span className="font-display text-xl font-bold gradient-text">HostelHub</span>
+      {/* Right Form */}
+      <div className="flex items-center justify-center p-6 sm:p-12 bg-white dark:bg-surface-900">
+        <div className="w-full max-w-md">
+          <Link to="/" className="lg:hidden inline-flex items-center gap-2 mb-8">
+            <div className="w-9 h-9 rounded-xl bg-primary-600 flex items-center justify-center text-white">
+              <HiOutlineOfficeBuilding className="w-5 h-5" />
+            </div>
+            <span className="font-display text-lg font-extrabold text-surface-900 dark:text-white">
+              Hostel<span className="text-primary-600">Hub</span>
+            </span>
           </Link>
 
-          <h1 className="font-display text-3xl font-bold text-surface-900 dark:text-white mb-2">Sign In</h1>
-          <p className="text-surface-500 mb-8">Enter your credentials to access your account</p>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-surface-900 dark:text-white mb-1.5">
+            Sign in to your account
+          </h1>
+          <p className="text-sm text-surface-500 dark:text-surface-400 mb-6">
+            Enter your email and password to continue.
+          </p>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="block text-sm font-medium text-surface-700 dark:text-surface-300 mb-1.5">Email</label>
-              <div className="relative">
-                <HiOutlineMail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-400" />
-                <input
-                  type="email" required value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="you@example.com"
-                  className="w-full pl-12 pr-4 py-3 rounded-xl border border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-800 text-surface-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all"
-                />
-              </div>
-            </div>
+          {errorMsg && (
+            <Alert variant="error" className="mb-5">
+              {errorMsg}
+            </Alert>
+          )}
 
-            <div>
-              <label className="block text-sm font-medium text-surface-700 dark:text-surface-300 mb-1.5">Password</label>
-              <div className="relative">
-                <HiOutlineLockClosed className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-400" />
-                <input
-                  type={showPass ? 'text' : 'password'} required value={form.password}
-                  onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="••••••••"
-                  className="w-full pl-12 pr-12 py-3 rounded-xl border border-surface-200 dark:border-surface-700 bg-surface-50 dark:bg-surface-800 text-surface-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent outline-none transition-all"
-                />
-                <button type="button" onClick={() => setShowPass(!showPass)} className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-400 hover:text-surface-600">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <Input
+              label="Email Address"
+              type="email"
+              required
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              placeholder="you@example.com"
+              startIcon={<HiOutlineMail className="w-5 h-5" />}
+            />
+
+            <Input
+              label="Password"
+              type={showPass ? 'text' : 'password'}
+              required
+              value={form.password}
+              onChange={(e) => setForm({ ...form, password: e.target.value })}
+              placeholder="Enter your password"
+              startIcon={<HiOutlineLockClosed className="w-5 h-5" />}
+              endIcon={
+                <button
+                  type="button"
+                  onClick={() => setShowPass(!showPass)}
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                  className="text-surface-400 hover:text-surface-600 dark:hover:text-surface-200"
+                >
                   {showPass ? <HiOutlineEyeOff className="w-5 h-5" /> : <HiOutlineEye className="w-5 h-5" />}
                 </button>
-              </div>
+              }
+            />
+
+            <div className="flex items-center justify-end">
+              <Link
+                to="/forgot-password"
+                className="text-xs font-semibold text-primary-600 dark:text-primary-400 hover:underline"
+              >
+                Forgot password?
+              </Link>
             </div>
 
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-2 text-sm text-surface-600 dark:text-surface-400">
-                <input type="checkbox" className="rounded border-surface-300" /> Remember me
-              </label>
-              <Link to="/forgot-password" className="text-sm text-primary-600 hover:text-primary-700 font-medium">Forgot password?</Link>
-            </div>
-
-            <button type="submit" disabled={loading} className="w-full btn-gradient !py-3 !rounded-xl disabled:opacity-50 flex items-center justify-center gap-2">
-              {loading ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : 'Sign In'}
-            </button>
+            <Button type="submit" isLoading={loading} size="lg" className="w-full">
+              Sign In
+            </Button>
           </form>
 
-          {/* Demo accounts */}
-          <div className="mt-6 p-4 rounded-xl bg-primary-50 dark:bg-primary-900/20 border border-primary-200 dark:border-primary-800">
-            <p className="text-xs font-semibold text-primary-700 dark:text-primary-300 mb-2">Demo Accounts:</p>
-            <div className="space-y-1 text-xs text-primary-600 dark:text-primary-400">
-              <p>Admin: admin@hostelfinder.com / admin123</p>
-              <p>Student: rahul@test.com / test123</p>
+          {/* Demo Accounts Helper */}
+          <div className="mt-6 p-4 rounded-xl bg-surface-50 dark:bg-surface-800/70 border border-surface-200 dark:border-surface-700">
+            <p className="text-xs font-semibold text-surface-700 dark:text-surface-200 mb-2">
+              Demo Credentials (Click to fill)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { label: 'Student', email: 'rahul@test.com', pass: 'test123' },
+                { label: 'Owner', email: 'amit@test.com', pass: 'test123' },
+                { label: 'Admin', email: 'admin@hostelfinder.com', pass: 'admin123' },
+              ].map((demo) => (
+                <button
+                  key={demo.label}
+                  type="button"
+                  onClick={() => setForm({ email: demo.email, password: demo.pass })}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-surface-900 border border-surface-200 dark:border-surface-700 text-surface-700 dark:text-surface-200 hover:border-primary-500 transition-colors"
+                >
+                  {demo.label}: {demo.email}
+                </button>
+              ))}
             </div>
           </div>
 
-          <p className="text-center mt-8 text-sm text-surface-500">
-            Don't have an account? <Link to="/signup" className="text-primary-600 font-semibold hover:text-primary-700">Sign up</Link>
+          <p className="text-center mt-6 text-sm text-surface-500">
+            New to HostelHub?{' '}
+            <Link to="/signup" className="text-primary-600 dark:text-primary-400 font-semibold hover:underline">
+              Create an account
+            </Link>
           </p>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

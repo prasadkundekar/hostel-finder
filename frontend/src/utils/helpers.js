@@ -1,5 +1,5 @@
 // Date formatting
-export const formatDate = (date, format = 'MMM dd, yyyy') => {
+export const formatDate = (date) => {
   const d = new Date(date);
   const options = { year: 'numeric', month: 'short', day: 'numeric' };
   return d.toLocaleDateString('en-IN', options);

@@ -8,7 +8,7 @@ export const authService = {
     localStorage.removeItem('user');
   },
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
-  resetPassword: (token, password) => api.post('/auth/reset-password', { token, password }),
+  changePassword: (currentPassword, newPassword) =>
+    api.put('/auth/change-password', { currentPassword, newPassword }),
   getMe: () => api.get('/auth/me'),
-  verifyToken: () => api.get('/auth/me'),
 };

@@ -1,42 +1,47 @@
-import Notification from '../models/Notification.js';
+import * as notificationService from '../services/notificationService.js';
+import { sendSuccess } from '../utils/apiResponse.js';
 
-// @desc    Get my notifications
-// @route   GET /api/notifications
 export const getMyNotifications = async (req, res, next) => {
   try {
-    const notifications = await Notification.find({ user: req.user._id })
-      .sort('-createdAt')
-      .limit(50);
-
-    const unreadCount = await Notification.countDocuments({
-      user: req.user._id,
-      read: false,
-    });
-
-    res.json({ success: true, notifications, unreadCount });
+    const result = await notificationService.getUserNotifications(req.user._id);
+    return sendSuccess(res, { data: result });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
-// @desc    Mark notification as read
-// @route   PUT /api/notifications/:id/read
 export const markAsRead = async (req, res, next) => {
   try {
-    await Notification.findByIdAndUpdate(req.params.id, { read: true });
-    res.json({ success: true });
+    const notification = await notificationService.markNotificationAsRead(req.user._id, req.params.id);
+    return sendSuccess(res, { data: { notification } });
   } catch (error) {
-    next(error);
+    return next(error);
   }
 };
 
-// @desc    Mark all as read
-// @route   PUT /api/notifications/read-all
 export const markAllAsRead = async (req, res, next) => {
   try {
-    await Notification.updateMany({ user: req.user._id, read: false }, { read: true });
-    res.json({ success: true });
+    await notificationService.markAllNotificationsAsRead(req.user._id);
+    return sendSuccess(res, { message: 'All notifications marked as read' });
   } catch (error) {
-    next(error);
+    return next(error);
+  }
+};
+
+export const deleteNotification = async (req, res, next) => {
+  try {
+    await notificationService.deleteNotification(req.user._id, req.params.id);
+    return sendSuccess(res, { message: 'Notification deleted' });
+  } catch (error) {
+    return next(error);
+  }
+};
+
+export const clearAllNotifications = async (req, res, next) => {
+  try {
+    await notificationService.clearAllNotifications(req.user._id);
+    return sendSuccess(res, { message: 'All notifications cleared' });
+  } catch (error) {
+    return next(error);
   }
 };

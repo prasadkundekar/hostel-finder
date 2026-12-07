@@ -2,18 +2,19 @@ import api from './api';
 
 export const userService = {
   // Profile management
-  getProfile: () => api.get('/users/profile'),
   updateProfile: (data) => api.put('/users/profile', data),
-  changePassword: (oldPassword, newPassword) => api.post('/users/change-password', { oldPassword, newPassword }),
+  deleteAccount: () => api.delete('/users/profile'),
+  applyForOwner: (data) => api.post('/users/apply-owner', data),
 
   // Recently viewed tracking
   addRecentlyViewed: (hostelId) => api.post(`/users/recently-viewed/${hostelId}`),
   getRecentlyViewed: () => api.get('/users/recently-viewed'),
   clearRecentlyViewed: () => api.delete('/users/recently-viewed'),
 
-  // Admin user management
+  // Admin user & owner application management
   getAll: (params) => api.get('/users', { params }),
-  getOne: (id) => api.get(`/users/${id}`),
-  updateRole: (id, role) => api.put(`/users/${id}/role`, { role }),
+  getOwnerApplications: (params) => api.get('/users/owner-applications', { params }),
+  reviewOwnerApplication: (id, status, rejectionReason) =>
+    api.put(`/users/${id}/owner-status`, { status, rejectionReason }),
   remove: (id) => api.delete(`/users/${id}`),
 };

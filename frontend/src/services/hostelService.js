@@ -5,7 +5,7 @@ export const hostelService = {
   getAll: (params) => api.get('/hostels', { params }),
   getFeatured: () => api.get('/hostels/featured'),
   getTrending: () => api.get('/hostels/trending'),
-  search: (params) => api.get('/hostels/search', { params }),
+  search: (params) => api.get('/hostels', { params }),
   getOne: (id) => api.get(`/hostels/${id}`),
 
   // Owner/Admin CRUD
@@ -15,5 +15,6 @@ export const hostelService = {
 
   // Admin operations
   adminGetAll: (params) => api.get('/hostels/admin/all', { params }),
-  updateStatus: (id, status) => api.put(`/hostels/admin/${id}/status`, { status }),
+  updateStatus: (id, status, extra = {}) =>
+    api.put(`/hostels/admin/${id}/status`, { status, ...extra }),
 };

@@ -36,6 +36,32 @@ const userSchema = new mongoose.Schema(
       enum: ['student', 'owner', 'admin'],
       default: 'student',
     },
+    ownerStatus: {
+      type: String,
+      enum: ['none', 'pending', 'approved', 'rejected'],
+      default: 'none',
+    },
+    ownerApplication: {
+      businessName: { type: String, trim: true, maxlength: 100 },
+      phone: { type: String, trim: true, maxlength: 20 },
+      notes: { type: String, trim: true, maxlength: 500 },
+      appliedAt: { type: Date },
+      reviewedAt: { type: Date },
+      reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+      rejectionReason: { type: String, trim: true, maxlength: 300 },
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
+    passwordChangedAt: {
+      type: Date,
+      select: false,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
     savedHostels: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -48,28 +74,68 @@ const userSchema = new mongoose.Schema(
         viewedAt: { type: Date, default: Date.now },
       },
     ],
-    resetPasswordToken: String,
-    resetPasswordExpire: Date,
+    resetPasswordToken: { type: String, select: false },
+    resetPasswordExpire: { type: Date, select: false },
   },
   {
     timestamps: true,
   }
 );
 
-// Index for faster queries (email index is auto-created by unique:true)
 userSchema.index({ role: 1 });
+userSchema.index({ ownerStatus: 1 });
 
-// Hash password before saving
 userSchema.pre('save', async function (next) {
+  if (this.role === 'owner' && this.ownerStatus === 'none') {
+    this.ownerStatus = 'approved';
+  }
+
   if (!this.isModified('password')) return next();
+
   const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);
+
+  if (!this.isNew) {
+    this.passwordChangedAt = new Date();
+    this.tokenVersion = (this.tokenVersion || 0) + 1;
+  }
   next();
 });
 
-// Compare password method
 userSchema.methods.comparePassword = async function (candidatePassword) {
-  return await bcrypt.compare(candidatePassword, this.password);
+  return bcrypt.compare(candidatePassword, this.password);
+};
+
+userSchema.methods.changedPasswordAfter = function (jwtIssuedAtSeconds) {
+  if (!this.passwordChangedAt) return false;
+  const changedTimestamp = Math.floor(this.passwordChangedAt.getTime() / 1000);
+  return jwtIssuedAtSeconds < changedTimestamp;
+};
+
+userSchema.methods.toSafeJSON = function () {
+  return {
+    _id: this._id,
+    name: this.name,
+    email: this.email,
+    role: this.role,
+    ownerStatus: this.ownerStatus,
+    ...(this.ownerStatus !== 'none' && this.ownerApplication
+      ? {
+          ownerApplication: {
+            businessName: this.ownerApplication.businessName,
+            phone: this.ownerApplication.phone,
+            notes: this.ownerApplication.notes,
+            appliedAt: this.ownerApplication.appliedAt,
+            reviewedAt: this.ownerApplication.reviewedAt,
+            rejectionReason: this.ownerApplication.rejectionReason,
+          },
+        }
+      : {}),
+    avatar: this.avatar,
+    phone: this.phone,
+    isActive: this.isActive,
+    createdAt: this.createdAt,
+  };
 };
 
 const User = mongoose.model('User', userSchema);

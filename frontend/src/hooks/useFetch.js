@@ -29,7 +29,7 @@ export const useFetch = (fetchFn) => {
   return { data, loading, error, execute, reset };
 };
 
-export const useAsync = (asyncFn, immediate = true) => {
+export const useAsync = (asyncFn) => {
   const [status, setStatus] = useState('idle');
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);

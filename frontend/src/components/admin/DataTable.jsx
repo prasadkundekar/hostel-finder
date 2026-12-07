@@ -1,8 +1,5 @@
-import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { HiOutlineChevronUp, HiOutlineChevronDown, HiOutlineTrash, HiOutlineEye } from 'react-icons/hi';
-import { Card } from '../common/Card';
-import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
 import { Skeleton } from '../common/Skeleton';
 
@@ -15,8 +12,6 @@ export const DataTable = ({
   sortBy,
   onSort,
 }) => {
-  const [expandedRow, setExpandedRow] = useState(null);
-
   const handleSort = (columnKey) => {
     const isAsc = sortBy?.key === columnKey && sortBy?.order === 'asc';
     onSort?.({ key: columnKey, order: isAsc ? 'desc' : 'asc' });

@@ -1,167 +1,310 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { HiOutlineStar, HiOutlineLocationMarker, HiOutlineCheck, HiOutlineX, HiOutlineArrowLeft } from 'react-icons/hi';
+import {
+  HiStar,
+  HiOutlineLocationMarker,
+  HiOutlineCheck,
+  HiOutlineX,
+  HiOutlineArrowLeft,
+  HiOutlineScale,
+  HiOutlineShieldCheck,
+} from 'react-icons/hi';
 import { hostelService } from '../services';
+import { EmptyState, Button } from '../components/common';
+import { resolveHostelImage, handleImageError } from '../utils/media';
+import { getAmenityMeta } from '../utils/amenities';
+import { useCompareIds, toggleCompareId, clearCompareIds } from '../utils/compareStorage';
 
-const amenityLabels = {
-  wifi: '📶 WiFi', ac: '❄️ AC', food: '🍽️ Meals', laundry: '👕 Laundry',
-  parking: '🅿️ Parking', gym: '💪 Gym', library: '📚 Library', cctv: '📹 CCTV',
-  power_backup: '🔋 Backup', hot_water: '🚿 Hot Water', study_room: '📖 Study Room',
-  attached_bathroom: '🛁 Attached Bath', tv: '📺 TV', refrigerator: '🧊 Fridge',
-  water_purifier: '💧 RO Water', medical: '🏥 Medical',
-};
-
-const allAmenityKeys = Object.keys(amenityLabels);
+const ALL_AMENITY_KEYS = [
+  'wifi',
+  'ac',
+  'food',
+  'laundry',
+  'parking',
+  'gym',
+  'library',
+  'cctv',
+  'power_backup',
+  'hot_water',
+  'study_room',
+  'attached_bathroom',
+  'tv',
+  'refrigerator',
+  'water_purifier',
+  'medical',
+];
 
 const Compare = () => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const storedIds = useCompareIds();
+
+  const urlIds = searchParams.get('ids')?.split(',').filter(Boolean) || [];
+  const activeIds = urlIds.length >= 2 ? urlIds.slice(0, 3) : storedIds.slice(0, 3);
+  const idsKey = activeIds.join(',');
+
   const [hostels, setHostels] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(activeIds.length >= 2);
 
   useEffect(() => {
-    const ids = searchParams.get('ids')?.split(',').filter(Boolean) || [];
-    if (ids.length < 2) { setLoading(false); return; }
-    Promise.all(ids.slice(0, 3).map(id => hostelService.getOne(id)))
-      .then(results => setHostels(results.map(r => r.data.hostel)))
+    const ids = idsKey ? idsKey.split(',').filter(Boolean) : [];
+    if (ids.length < 2) return;
+
+    let active = true;
+    Promise.all(ids.map((id) => hostelService.getOne(id)))
+      .then((results) => {
+        if (active) setHostels(results.map((r) => r.data.hostel));
+      })
       .catch(console.error)
-      .finally(() => setLoading(false));
-  }, [searchParams]);
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-  if (loading) return (
-    <div className="min-h-screen pt-20 flex items-center justify-center">
-      <div className="w-10 h-10 border-4 border-primary-500/30 border-t-primary-500 rounded-full animate-spin" />
-    </div>
-  );
+    return () => {
+      active = false;
+    };
+  }, [idsKey]);
 
-  if (hostels.length < 2) return (
-    <div className="min-h-screen pt-20 bg-surface-50 dark:bg-surface-950 flex items-center justify-center">
-      <div className="text-center">
-        <div className="text-6xl mb-4">⚖️</div>
-        <h2 className="font-display text-2xl font-bold mb-2">Compare Hostels</h2>
-        <p className="text-surface-500 mb-6">Select at least 2 hostels from the search page to compare.</p>
-        <Link to="/search" className="btn-gradient !py-2.5 !px-6 !rounded-xl">Browse Hostels</Link>
+  const handleRemove = (id) => {
+    toggleCompareId(id);
+    const remaining = activeIds.filter((x) => x !== id);
+    if (urlIds.length > 0) {
+      setSearchParams(remaining.length ? { ids: remaining.join(',') } : {}, { replace: true });
+    }
+    setHostels((prev) => prev.filter((h) => h._id !== id));
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen pt-20 bg-surface-50 dark:bg-surface-950 flex items-center justify-center">
+        <div className="w-10 h-10 border-4 border-primary-600/20 border-t-primary-600 rounded-full animate-spin" />
       </div>
-    </div>
-  );
+    );
+  }
 
-  const minPrice = (h) => h.roomTypes?.length ? Math.min(...h.roomTypes.map(r => r.price)) : 0;
+  if (activeIds.length < 2 || hostels.length < 2) {
+    return (
+      <div className="min-h-screen pt-20 bg-surface-50 dark:bg-surface-950 px-4 py-16">
+        <div className="max-w-xl mx-auto">
+          <EmptyState
+            icon={HiOutlineScale}
+            title="Select at least 2 hostels to compare"
+            description="Click the compare scale icon on any hostel card in Explore Hostels to shortlist up to 3 properties side by side."
+            actionLabel="Explore Hostels"
+            actionPath="/search"
+          />
+        </div>
+      </div>
+    );
+  }
+
+  const minPrice = (h) => (h.roomTypes?.length ? Math.min(...h.roomTypes.map((r) => r.price)) : 0);
   const lowestPrice = Math.min(...hostels.map(minPrice));
-  const highestRating = Math.max(...hostels.map(h => h.rating || 0));
+  const highestRating = Math.max(...hostels.map((h) => h.rating || 0));
 
   return (
-    <div className="min-h-screen pt-20 bg-surface-50 dark:bg-surface-950">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-          <Link to="/search" className="inline-flex items-center gap-1 text-sm text-primary-600 hover:text-primary-700 mb-4">
-            <HiOutlineArrowLeft className="w-4 h-4" /> Back to Search
-          </Link>
-          <h1 className="font-display text-3xl font-bold text-surface-900 dark:text-white mb-2">Compare Hostels</h1>
-          <p className="text-surface-500 mb-8">Side-by-side comparison of {hostels.length} hostels</p>
+    <div className="min-h-screen pt-20 pb-16 bg-surface-50 dark:bg-surface-950">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+          <div>
+            <Link
+              to="/search"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-surface-600 dark:text-surface-300 hover:text-primary-600 mb-2"
+            >
+              <HiOutlineArrowLeft className="w-4 h-4" /> Back to Explore Hostels
+            </Link>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-surface-900 dark:text-white">
+              Compare Hostels
+            </h1>
+            <p className="text-sm text-surface-500 mt-1">
+              Side-by-side breakdown of {hostels.length} shortlisted properties
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              clearCompareIds();
+              setSearchParams({}, { replace: true });
+              setHostels([]);
+            }}
+          >
+            Clear Shortlist
+          </Button>
+        </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm border-collapse">
-              <thead>
-                <tr>
-                  <th className="text-left p-4 bg-surface-100 dark:bg-surface-800 rounded-tl-xl font-semibold w-40">Feature</th>
-                  {hostels.map(h => (
-                    <th key={h._id} className="p-4 bg-surface-100 dark:bg-surface-800 last:rounded-tr-xl">
+        <div className="overflow-x-auto rounded-2xl border border-surface-200 dark:border-surface-800 bg-white dark:bg-surface-900 shadow-xs">
+          <table className="w-full text-sm border-collapse min-w-[640px]">
+            <thead>
+              <tr className="border-b border-surface-200 dark:border-surface-800 bg-surface-50 dark:bg-surface-800/50">
+                <th className="text-left p-5 font-display font-bold text-surface-700 dark:text-surface-200 w-44">
+                  Feature
+                </th>
+                {hostels.map((h) => (
+                  <th key={h._id} className="p-5 text-left align-top">
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => handleRemove(h._id)}
+                        aria-label={`Remove ${h.name} from comparison`}
+                        className="absolute top-2 right-2 p-1.5 rounded-full bg-white/90 text-surface-700 hover:bg-white shadow-xs"
+                      >
+                        <HiOutlineX className="w-4 h-4" />
+                      </button>
                       <Link to={`/hostel/${h._id}`} className="block">
-                        <img src={h.images?.[0] || 'https://images.unsplash.com/photo-1555854877-bab0e564b8d5?w=400'} alt={h.name}
-                          className="w-full h-32 object-cover rounded-xl mb-3" />
-                        <p className="font-display font-bold text-base text-surface-900 dark:text-white hover:text-primary-600 transition-colors">{h.name}</p>
+                        <img
+                          src={resolveHostelImage(h.images?.[0])}
+                          alt={h.name}
+                          onError={handleImageError}
+                          className="w-full h-36 object-cover rounded-xl mb-3"
+                        />
+                        <p className="font-display font-bold text-base text-surface-900 dark:text-white hover:text-primary-600 transition-colors">
+                          {h.name}
+                        </p>
                       </Link>
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-surface-200 dark:divide-surface-700">
-                <tr className="bg-white dark:bg-surface-900">
-                  <td className="p-4 font-medium text-surface-700 dark:text-surface-300">Location</td>
-                  {hostels.map(h => (
-                    <td key={h._id} className="p-4 text-center">
-                      <div className="flex items-center justify-center gap-1 text-surface-600 dark:text-surface-300">
-                        <HiOutlineLocationMarker className="w-4 h-4" /> {h.address?.city}
-                      </div>
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="p-4 font-medium text-surface-700 dark:text-surface-300">Type</td>
-                  {hostels.map(h => <td key={h._id} className="p-4 text-center capitalize font-medium">{h.type}</td>)}
-                </tr>
-                <tr className="bg-white dark:bg-surface-900">
-                  <td className="p-4 font-medium text-surface-700 dark:text-surface-300">Rating</td>
-                  {hostels.map(h => (
-                    <td key={h._id} className="p-4 text-center">
-                      <span className={`inline-flex items-center gap-1 font-bold ${h.rating === highestRating ? 'text-green-600' : ''}`}>
-                        <HiOutlineStar className="w-4 h-4 text-accent-500 fill-accent-500" />
-                        {h.rating?.toFixed(1)} <span className="text-xs font-normal text-surface-500">({h.reviewCount})</span>
-                      </span>
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="p-4 font-medium text-surface-700 dark:text-surface-300">Starting Price</td>
-                  {hostels.map(h => (
-                    <td key={h._id} className="p-4 text-center">
-                      <span className={`text-lg font-bold ${minPrice(h) === lowestPrice ? 'text-green-600' : 'text-primary-600'}`}>
-                        ₹{minPrice(h).toLocaleString()}<span className="text-xs font-normal text-surface-500">/mo</span>
-                      </span>
-                    </td>
-                  ))}
-                </tr>
-                <tr className="bg-white dark:bg-surface-900">
-                  <td className="p-4 font-medium text-surface-700 dark:text-surface-300">Room Types</td>
-                  {hostels.map(h => (
-                    <td key={h._id} className="p-4 text-center">
-                      {h.roomTypes?.map(r => (
-                        <div key={r.type} className="text-xs mb-1 capitalize">{r.type}: ₹{r.price.toLocaleString()}</div>
-                      ))}
-                    </td>
-                  ))}
-                </tr>
-                <tr>
-                  <td className="p-4 font-medium text-surface-700 dark:text-surface-300">Verified</td>
-                  {hostels.map(h => (
-                    <td key={h._id} className="p-4 text-center">
-                      {h.isVerified ? <HiOutlineCheck className="w-5 h-5 text-green-500 mx-auto" /> : <HiOutlineX className="w-5 h-5 text-red-400 mx-auto" />}
-                    </td>
-                  ))}
-                </tr>
-                {allAmenityKeys.map(a => {
-                  const anyHas = hostels.some(h => h.amenities?.includes(a));
-                  if (!anyHas) return null;
+                    </div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+
+            <tbody className="divide-y divide-surface-200 dark:divide-surface-800">
+              <tr>
+                <td className="p-4 font-semibold text-surface-700 dark:text-surface-300">Location</td>
+                {hostels.map((h) => (
+                  <td key={h._id} className="p-4 text-surface-600 dark:text-surface-300">
+                    <span className="inline-flex items-center gap-1.5">
+                      <HiOutlineLocationMarker className="w-4 h-4 text-surface-400" />
+                      {h.address?.street}, {h.address?.city}
+                    </span>
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
+                <td className="p-4 font-semibold text-surface-700 dark:text-surface-300">Category</td>
+                {hostels.map((h) => (
+                  <td key={h._id} className="p-4 capitalize font-medium text-surface-900 dark:text-white">
+                    {h.type === 'coed' ? 'Co-ed' : h.type}
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
+                <td className="p-4 font-semibold text-surface-700 dark:text-surface-300">Rating</td>
+                {hostels.map((h) => (
+                  <td key={h._id} className="p-4">
+                    <span
+                      className={`inline-flex items-center gap-1 font-bold ${
+                        h.rating === highestRating
+                          ? 'text-emerald-600 dark:text-emerald-400'
+                          : 'text-surface-900 dark:text-white'
+                      }`}
+                    >
+                      <HiStar className="w-4 h-4 text-amber-500" />
+                      {h.rating?.toFixed(1) || 'New'}
+                      <span className="text-xs font-normal text-surface-500">({h.reviewCount || 0})</span>
+                    </span>
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
+                <td className="p-4 font-semibold text-surface-700 dark:text-surface-300">
+                  Starting Rent
+                </td>
+                {hostels.map((h) => {
+                  const p = minPrice(h);
                   return (
-                    <tr key={a} className="even:bg-white even:dark:bg-surface-900">
-                      <td className="p-4 font-medium text-surface-700 dark:text-surface-300">{amenityLabels[a]}</td>
-                      {hostels.map(h => (
-                        <td key={h._id} className="p-4 text-center">
-                          {h.amenities?.includes(a)
-                            ? <HiOutlineCheck className="w-5 h-5 text-green-500 mx-auto" />
-                            : <HiOutlineX className="w-5 h-5 text-surface-300 mx-auto" />
-                          }
-                        </td>
-                      ))}
-                    </tr>
+                    <td key={h._id} className="p-4">
+                      <span
+                        className={`font-display text-lg font-bold ${
+                          p === lowestPrice
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-surface-900 dark:text-white'
+                        }`}
+                      >
+                        ₹{p.toLocaleString()}
+                      </span>
+                      <span className="text-xs text-surface-500">/mo</span>
+                    </td>
                   );
                 })}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td className="p-4 bg-surface-100 dark:bg-surface-800 rounded-bl-xl"></td>
-                  {hostels.map(h => (
-                    <td key={h._id} className="p-4 bg-surface-100 dark:bg-surface-800 last:rounded-br-xl text-center">
-                      <Link to={`/hostel/${h._id}`} className="btn-gradient !py-2.5 !px-6 !rounded-xl text-sm inline-block">
-                        View Details
-                      </Link>
+              </tr>
+
+              <tr>
+                <td className="p-4 font-semibold text-surface-700 dark:text-surface-300">
+                  Room Options
+                </td>
+                {hostels.map((h) => (
+                  <td key={h._id} className="p-4 space-y-1 text-xs text-surface-600 dark:text-surface-300">
+                    {h.roomTypes?.map((r) => (
+                      <div key={r.type} className="capitalize">
+                        <span className="font-semibold">{r.type}:</span> ₹{r.price.toLocaleString()}/mo ({r.available} open)
+                      </div>
+                    ))}
+                  </td>
+                ))}
+              </tr>
+
+              <tr>
+                <td className="p-4 font-semibold text-surface-700 dark:text-surface-300">
+                  Verification
+                </td>
+                {hostels.map((h) => (
+                  <td key={h._id} className="p-4">
+                    {h.isVerified ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-600">
+                        <HiOutlineShieldCheck className="w-4 h-4" /> Verified
+                      </span>
+                    ) : (
+                      <span className="text-xs text-surface-400">Pending</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+
+              {ALL_AMENITY_KEYS.map((key) => {
+                if (!hostels.some((h) => h.amenities?.includes(key))) return null;
+                const meta = getAmenityMeta(key);
+                const Icon = meta.icon;
+                return (
+                  <tr key={key}>
+                    <td className="p-4 font-medium text-surface-700 dark:text-surface-300">
+                      <span className="inline-flex items-center gap-2">
+                        <Icon className="w-4 h-4 text-surface-400" />
+                        {meta.shortLabel}
+                      </span>
                     </td>
-                  ))}
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </motion.div>
+                    {hostels.map((h) => (
+                      <td key={h._id} className="p-4">
+                        {h.amenities?.includes(key) ? (
+                          <HiOutlineCheck className="w-5 h-5 text-emerald-600" />
+                        ) : (
+                          <HiOutlineX className="w-5 h-5 text-surface-300 dark:text-surface-700" />
+                        )}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+
+            <tfoot>
+              <tr className="border-t border-surface-200 dark:border-surface-800 bg-surface-50 dark:bg-surface-800/50">
+                <td className="p-4" />
+                {hostels.map((h) => (
+                  <td key={h._id} className="p-4">
+                    <Link to={`/hostel/${h._id}`}>
+                      <Button size="sm" className="w-full">
+                        View Hostel
+                      </Button>
+                    </Link>
+                  </td>
+                ))}
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       </div>
     </div>
   );

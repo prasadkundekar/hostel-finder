@@ -1,9 +1,11 @@
-export { default as Button } from './Button';
-export { default as Input } from './Input';
-export { default as Card } from './Card';
+export { Button } from './Button';
+export { Input } from './Input';
+export { Card } from './Card';
 export { Badge } from './Badge';
 export { Skeleton, CardSkeleton, TableSkeleton } from './Skeleton';
 export { Modal } from './Modal';
+export { ConfirmModal } from './ConfirmModal';
+export { Alert } from './Alert';
 export { Spinner, LoadingOverlay } from './Spinner';
 export { EmptyState } from './EmptyState';
 export { Pagination } from './Pagination';

@@ -1,11 +1,5 @@
-import ApiError from '../utils/apiError.js';
+import { authorize } from './authorize.js';
 
-const adminAuth = (req, res, next) => {
-  if (req.user && req.user.role === 'admin') {
-    next();
-  } else {
-    next(new ApiError(403, 'Access denied. Admin only.'));
-  }
-};
+const adminAuth = authorize('admin');
 
 export default adminAuth;
