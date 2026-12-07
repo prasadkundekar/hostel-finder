@@ -12,7 +12,7 @@ import {
   HiOutlineCheck,
 } from 'react-icons/hi';
 import { useAuth } from '../hooks/useAuth';
-import { bookingService, favoriteService, notificationService, userService } from '../services';
+import { authService, bookingService, favoriteService, notificationService, userService } from '../services';
 import { Card, Badge, EmptyState, Alert, Button } from '../components/common';
 import { resolveHostelImage, handleImageError } from '../utils/media';
 import toast from 'react-hot-toast';
@@ -38,6 +38,7 @@ const Dashboard = () => {
   const [notifications, setNotifications] = useState([]);
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [resendingVerify, setResendingVerify] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -79,6 +80,18 @@ const Dashboard = () => {
       toast.success('All notifications marked as read');
     } catch {
       toast.error('Failed to update notifications');
+    }
+  };
+
+  const handleResendVerification = async () => {
+    setResendingVerify(true);
+    try {
+      const { data } = await authService.resendVerification();
+      toast.success(data.message || 'Verification link sent');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Unable to resend verification');
+    } finally {
+      setResendingVerify(false);
     }
   };
 
@@ -157,6 +170,18 @@ const Dashboard = () => {
             </Link>
           </div>
         </div>
+
+        {/* Email Verification Banner */}
+        {user && user.isEmailVerified === false && (
+          <Alert variant="info" title="Verify your email address" className="mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <span>Check your inbox for the verification link sent to <strong>{user.email}</strong>.</span>
+              <Button size="sm" variant="outline" isLoading={resendingVerify} onClick={handleResendVerification}>
+                Resend Verification Link
+              </Button>
+            </div>
+          </Alert>
+        )}
 
         {/* Owner Application Status Banner */}
         {user?.ownerStatus === 'pending' && (

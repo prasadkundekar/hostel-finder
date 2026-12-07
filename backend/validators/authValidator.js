@@ -55,6 +55,32 @@ export const forgotPasswordValidator = [
     .normalizeEmail(),
 ];
 
+export const resetPasswordValidator = [
+  body('token')
+    .trim()
+    .isLength({ min: 32, max: 256 })
+    .withMessage('Valid reset token is required'),
+  body('password')
+    .matches(PASSWORD_REGEX)
+    .withMessage('Password must be 8-128 characters and include at least one letter and one number'),
+];
+
+export const verifyEmailValidator = [
+  body('token')
+    .trim()
+    .isLength({ min: 32, max: 256 })
+    .withMessage('Valid verification token is required'),
+];
+
+export const resendVerificationValidator = [
+  body('email')
+    .optional({ values: 'falsy' })
+    .trim()
+    .isEmail()
+    .withMessage('Please provide a valid email')
+    .normalizeEmail(),
+];
+
 export const changePasswordValidator = [
   body('currentPassword')
     .notEmpty()
@@ -63,4 +89,3 @@ export const changePasswordValidator = [
     .matches(PASSWORD_REGEX)
     .withMessage('New password must be 8-128 characters and include at least one letter and one number'),
 ];
-

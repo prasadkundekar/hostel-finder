@@ -19,12 +19,12 @@ export const seedDatabase = async ({ clearExisting = false } = {}) => {
   }
 
   const users = await User.create([
-    { name: 'Admin User', email: 'admin@hostelfinder.com', password: 'admin123', role: 'admin', phone: '9876543210' },
-    { name: 'Rahul Sharma', email: 'rahul@test.com', password: 'test123', role: 'student', phone: '9876543211' },
-    { name: 'Priya Patel', email: 'priya@test.com', password: 'test123', role: 'student', phone: '9876543212' },
-    { name: 'Amit Kumar', email: 'amit@test.com', password: 'test123', role: 'owner', ownerStatus: 'approved', phone: '9876543213' },
-    { name: 'Sneha Gupta', email: 'sneha@test.com', password: 'test123', role: 'student', phone: '9876543214' },
-    { name: 'Vikram Singh', email: 'vikram@test.com', password: 'test123', role: 'owner', ownerStatus: 'approved', phone: '9876543215' },
+    { name: 'Admin User', email: 'admin@hostelfinder.com', password: 'admin123', role: 'admin', isEmailVerified: true, phone: '9876543210' },
+    { name: 'Rahul Sharma', email: 'rahul@test.com', password: 'test123', role: 'student', isEmailVerified: true, phone: '9876543211' },
+    { name: 'Priya Patel', email: 'priya@test.com', password: 'test123', role: 'student', isEmailVerified: true, phone: '9876543212' },
+    { name: 'Amit Kumar', email: 'amit@test.com', password: 'test123', role: 'owner', ownerStatus: 'approved', isEmailVerified: true, phone: '9876543213' },
+    { name: 'Sneha Gupta', email: 'sneha@test.com', password: 'test123', role: 'student', isEmailVerified: true, phone: '9876543214' },
+    { name: 'Vikram Singh', email: 'vikram@test.com', password: 'test123', role: 'owner', ownerStatus: 'approved', isEmailVerified: true, phone: '9876543215' },
   ]);
 
   const owner1 = users[3]._id;

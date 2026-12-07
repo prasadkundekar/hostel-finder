@@ -11,6 +11,8 @@ import Home from './pages/Home';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
+import VerifyEmail from './pages/VerifyEmail';
 import SearchResults from './pages/SearchResults';
 import HostelDetails from './pages/HostelDetails';
 import Booking from './pages/Booking';
@@ -85,6 +87,8 @@ const AppRoutes = () => {
         <Route path="/login" element={<PageTransition><Login /></PageTransition>} />
         <Route path="/signup" element={<PageTransition><Signup /></PageTransition>} />
         <Route path="/forgot-password" element={<PageTransition><ForgotPassword /></PageTransition>} />
+        <Route path="/reset-password" element={<PageTransition><ResetPassword /></PageTransition>} />
+        <Route path="/verify-email" element={<PageTransition><VerifyEmail /></PageTransition>} />
         <Route path="/search" element={<AppLayout><PageTransition><SearchResults /></PageTransition></AppLayout>} />
         <Route path="/hostel/:id" element={<AppLayout><PageTransition><HostelDetails /></PageTransition></AppLayout>} />
         <Route path="/compare" element={<AppLayout><PageTransition><Compare /></PageTransition></AppLayout>} />

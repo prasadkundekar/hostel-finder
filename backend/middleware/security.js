@@ -11,7 +11,6 @@ export const helmetMiddleware = helmet({
 
 export const corsMiddleware = cors({
   origin: (origin, callback) => {
-    // Allow non-browser clients (no Origin header) or explicitly allowed origins
     if (!origin || env.corsOrigins.includes(origin)) {
       return callback(null, true);
     }
@@ -19,7 +18,7 @@ export const corsMiddleware = cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-Id', 'X-CSRF-Token'],
   exposedHeaders: ['X-Request-Id'],
 });
 
@@ -53,3 +52,32 @@ export const authLimiter = rateLimit({
   },
 });
 
+export const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: env.isProduction ? 10 : 50,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => env.isTest,
+  handler: (req, res) => {
+    res.status(429).json({
+      success: false,
+      message: 'Too many login attempts from this IP. Please try again in 15 minutes.',
+      requestId: req.id,
+    });
+  },
+});
+
+export const resendVerificationLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: env.isProduction ? 5 : 25,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  skip: () => env.isTest,
+  handler: (req, res) => {
+    res.status(429).json({
+      success: false,
+      message: 'Too many verification email requests. Please wait before trying again.',
+      requestId: req.id,
+    });
+  },
+});

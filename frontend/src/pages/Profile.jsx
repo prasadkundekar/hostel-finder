@@ -13,9 +13,11 @@ import { Card, Input, Button, Badge, Alert, ConfirmModal } from '../components/c
 import toast from 'react-hot-toast';
 
 const Profile = () => {
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser, logout, logoutAll } = useAuth();
   const [form, setForm] = useState({ name: user?.name || '', phone: user?.phone || '' });
   const [saving, setSaving] = useState(false);
+  const [resendingVerify, setResendingVerify] = useState(false);
+  const [loggingOutAll, setLoggingOutAll] = useState(false);
 
   const [passForm, setPassForm] = useState({
     currentPassword: '',
@@ -89,6 +91,30 @@ const Profile = () => {
     }
   };
 
+  const handleResendVerification = async () => {
+    setResendingVerify(true);
+    try {
+      const { data } = await authService.resendVerification();
+      toast.success(data.message || 'Verification link sent');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to send verification link');
+    } finally {
+      setResendingVerify(false);
+    }
+  };
+
+  const handleLogoutAll = async () => {
+    setLoggingOutAll(true);
+    try {
+      await logoutAll();
+      toast.success('Signed out from all devices');
+    } catch {
+      toast.error('Failed to sign out from all devices');
+    } finally {
+      setLoggingOutAll(false);
+    }
+  };
+
   const handleDeleteAccount = async () => {
     setDeleting(true);
     try {
@@ -132,6 +158,9 @@ const Profile = () => {
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <Badge variant="primary" size="sm" className="capitalize">
                 {user?.role}
+              </Badge>
+              <Badge variant={user?.isEmailVerified ? 'success' : 'warning'} size="sm">
+                {user?.isEmailVerified ? 'Email Verified' : 'Email Unverified'}
               </Badge>
               {user?.ownerStatus && user.ownerStatus !== 'none' && (
                 <Badge
@@ -278,6 +307,34 @@ const Profile = () => {
               Update Password
             </Button>
           </form>
+        </Card>
+
+        {/* Sessions & Email Security */}
+        <Card className="space-y-4">
+          <h3 className="font-display font-bold text-lg text-surface-900 dark:text-white">
+            Sessions &amp; Account Security
+          </h3>
+          {!user?.isEmailVerified && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800">
+              <p className="text-xs text-amber-900 dark:text-amber-200">
+                Your email address is not verified yet.
+              </p>
+              <Button size="sm" variant="outline" isLoading={resendingVerify} onClick={handleResendVerification}>
+                Resend Verification Email
+              </Button>
+            </div>
+          )}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-semibold text-surface-900 dark:text-white">Active Sessions</p>
+              <p className="text-xs text-surface-500">
+                Revoke all refresh tokens and sign out across every browser and device.
+              </p>
+            </div>
+            <Button variant="outline" size="sm" isLoading={loggingOutAll} onClick={handleLogoutAll}>
+              Log Out All Devices
+            </Button>
+          </div>
         </Card>
 
         {/* Danger Zone */}

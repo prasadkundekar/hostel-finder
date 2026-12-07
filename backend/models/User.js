@@ -54,6 +54,27 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    isEmailVerified: {
+      type: Boolean,
+      default: false,
+    },
+    emailVerificationToken: {
+      type: String,
+      select: false,
+    },
+    emailVerificationExpire: {
+      type: Date,
+      select: false,
+    },
+    failedLoginAttempts: {
+      type: Number,
+      default: 0,
+      select: false,
+    },
+    lockUntil: {
+      type: Date,
+      select: false,
+    },
     passwordChangedAt: {
       type: Date,
       select: false,
@@ -84,6 +105,8 @@ const userSchema = new mongoose.Schema(
 
 userSchema.index({ role: 1 });
 userSchema.index({ ownerStatus: 1 });
+userSchema.index({ resetPasswordToken: 1 });
+userSchema.index({ emailVerificationToken: 1 });
 
 userSchema.pre('save', async function (next) {
   if (this.role === 'owner' && this.ownerStatus === 'none') {
@@ -112,6 +135,10 @@ userSchema.methods.changedPasswordAfter = function (jwtIssuedAtSeconds) {
   return jwtIssuedAtSeconds < changedTimestamp;
 };
 
+userSchema.methods.isLocked = function () {
+  return Boolean(this.lockUntil && this.lockUntil.getTime() > Date.now());
+};
+
 userSchema.methods.toSafeJSON = function () {
   return {
     _id: this._id,
@@ -119,6 +146,7 @@ userSchema.methods.toSafeJSON = function () {
     email: this.email,
     role: this.role,
     ownerStatus: this.ownerStatus,
+    isEmailVerified: Boolean(this.isEmailVerified),
     ...(this.ownerStatus !== 'none' && this.ownerApplication
       ? {
           ownerApplication: {

@@ -83,8 +83,8 @@ const Navbar = () => {
     };
   }, [user, location.pathname]);
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     setProfileOpen(false);
     setMobileOpen(false);
     navigate('/');

@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -8,6 +9,7 @@ const __dirname = path.dirname(__filename);
 dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 const ALLOWED_NODE_ENVS = ['development', 'test', 'production'];
+const ALLOWED_SAMESITE = ['lax', 'strict', 'none'];
 
 const parseInteger = (value, fallback, name, { min = 1, max = 65535 } = {}) => {
   if (value === undefined || value === '') return fallback;
@@ -70,11 +72,43 @@ const validateEnv = () => {
     console.warn('⚠️  [Config] Weak or placeholder JWT_SECRET detected in development mode. Replace before deploying.');
   }
 
-  const jwtExpire = process.env.JWT_EXPIRE?.trim() || '7d';
+  let refreshTokenSecret = process.env.REFRESH_TOKEN_SECRET?.trim();
+  if (!refreshTokenSecret) {
+    if (nodeEnv === 'production') {
+      throw new Error('REFRESH_TOKEN_SECRET environment variable is required in production');
+    }
+    refreshTokenSecret = crypto.createHmac('sha256', jwtSecret).update('hostelhub-dev-refresh-secret').digest('hex');
+  } else if (nodeEnv === 'production' && (refreshTokenSecret.length < 32 || refreshTokenSecret === jwtSecret)) {
+    throw new Error('REFRESH_TOKEN_SECRET must be at least 32 characters and distinct from JWT_SECRET in production');
+  }
+
+  const accessTokenExpire = process.env.ACCESS_TOKEN_EXPIRE?.trim() || '15m';
+  const jwtExpire = process.env.JWT_EXPIRE?.trim() || accessTokenExpire;
+  const refreshTokenExpireDays = parseInteger(
+    process.env.REFRESH_TOKEN_EXPIRE_DAYS,
+    7,
+    'REFRESH_TOKEN_EXPIRE_DAYS',
+    { min: 1, max: 90 }
+  );
+
   const corsOrigins = parseCorsOrigins(process.env.CORS_ORIGINS, nodeEnv);
+  const clientUrl = process.env.CLIENT_URL?.trim() || corsOrigins[0] || 'http://localhost:5173';
+
+  const cookieSameSite = (process.env.COOKIE_SAMESITE?.trim() || 'lax').toLowerCase();
+  if (!ALLOWED_SAMESITE.includes(cookieSameSite)) {
+    throw new Error(`Invalid COOKIE_SAMESITE "${cookieSameSite}". Expected one of: ${ALLOWED_SAMESITE.join(', ')}`);
+  }
+
   const allowInMemoryDb = nodeEnv === 'production'
     ? false
     : parseBoolean(process.env.ALLOW_IN_MEMORY_DB, true);
+
+  const smtpHost = process.env.SMTP_HOST?.trim() || '';
+  const smtpPort = parseInteger(process.env.SMTP_PORT, 587, 'SMTP_PORT', { min: 1, max: 65535 });
+  const smtpSecure = parseBoolean(process.env.SMTP_SECURE, smtpPort === 465);
+  const smtpUser = process.env.SMTP_USER?.trim() || '';
+  const smtpPass = process.env.SMTP_PASS?.trim() || '';
+  const emailFrom = process.env.EMAIL_FROM?.trim() || 'HostelHub <no-reply@hostelhub.in>';
 
   return Object.freeze({
     nodeEnv,
@@ -85,8 +119,22 @@ const validateEnv = () => {
     mongodbUri,
     jwtSecret,
     jwtExpire,
+    accessTokenExpire,
+    refreshTokenSecret,
+    refreshTokenExpireDays,
     corsOrigins,
+    clientUrl,
+    cookieSameSite,
     allowInMemoryDb,
+    smtp: Object.freeze({
+      enabled: Boolean(smtpHost),
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpSecure,
+      user: smtpUser,
+      pass: smtpPass,
+      from: emailFrom,
+    }),
   });
 };
 
@@ -94,4 +142,3 @@ const env = validateEnv();
 
 export default env;
 export { validateEnv };
-
